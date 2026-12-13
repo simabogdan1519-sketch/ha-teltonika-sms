@@ -11,6 +11,24 @@ cloud, set up from the UI.
 | `rut240_sms.send_sms` action | same as notify, picks the router if you have several |
 | event `rut240_sms_received` | `from`, `text`, `command` (lower-case, single spaces) |
 | entity `event.…_sms_received` | same data, usable from the UI automation editor |
+| **Router status** (optional, needs a RutOS API user) | see below |
+
+### Router status (optional)
+
+Enter a RutOS **API user** in the integration options to get:
+
+* `sensor` **Active connection** (`wired` / `mobile` / `wifi` / `none`) and
+  `binary_sensor` **Internet on backup (4G)** – know when the fibre is down
+* `binary_sensor` Wired WAN / Mobile connection (connectivity)
+* Mobile data today / this month, SIM state, mobile state & network type
+* Last boot, WAN/mobile uptime & IP, RAM usage, load
+* Digital input(s) as `binary_sensor`, digital output(s) as `switch`
+* `update` entity showing whether a newer firmware is available
+
+Data is read every 30 s with a single `/api/bulk` request. If the API user is
+wrong or the API is down, only these entities become unavailable – SMS keeps
+working. The API user needs read access (default `user` group) and write
+access to `services/io/general` if you want to switch the digital output.
 
 ## 1. Router setup (RutOS 7.x, WebUI in *Advanced* mode)
 
