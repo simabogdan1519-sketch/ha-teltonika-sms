@@ -21,12 +21,16 @@
         "data": {
           "notify_name": "Nume serviciu notify",
           "default_recipients": "Destinatari impliciți",
-          "allowed_senders": "Expeditori permiși (SMS primite)"
+          "allowed_senders": "Expeditori permiși (SMS primite)",
+          "api_username": "Utilizator API RutOS (opțional)",
+          "api_password": "Parolă API RutOS"
         },
         "data_description": {
           "notify_name": "Creează notify.NUME (acceptă target: cu numere de telefon).",
           "default_recipients": "Folosiți când nu dai target și de entitatea notify.",
-          "allowed_senders": "SMS-urile de la alte numere sunt ignorate. Gol = acceptă pe oricine (nerecomandat)."
+          "allowed_senders": "SMS-urile de la alte numere sunt ignorate. Gol = acceptă pe oricine (nerecomandat).",
+          "api_username": "Activează senzorii de stare (conexiune activă, uptime, trafic 4G, SIM, I/O, firmware). Gol = doar SMS.",
+          "api_password": "Lasă gol ca să păstrezi parola salvată."
         }
       },
       "reauth_confirm": {
@@ -49,7 +53,9 @@
     },
     "error": {
       "cannot_connect": "Routerul nu răspunde sau SMS Gateway Post/Get e oprit.",
-      "invalid_auth": "Utilizator sau parolă Post/Get greșite."
+      "invalid_auth": "Utilizator sau parolă Post/Get greșite.",
+      "invalid_api_auth": "Utilizator sau parolă API RutOS greșite.",
+      "api_password_required": "Introdu parola pentru utilizatorul API."
     },
     "abort": {
       "already_configured": "Routerul e deja configurat.",
@@ -65,14 +71,23 @@
         "data": {
           "notify_name": "Nume serviciu notify",
           "default_recipients": "Destinatari impliciți",
-          "allowed_senders": "Expeditori permiși (SMS primite)"
+          "allowed_senders": "Expeditori permiși (SMS primite)",
+          "api_username": "Utilizator API RutOS (opțional)",
+          "api_password": "Parolă API RutOS"
         },
         "data_description": {
           "notify_name": "Creează notify.NUME (acceptă target: cu numere de telefon).",
           "default_recipients": "Folosiți când nu dai target și de entitatea notify.",
-          "allowed_senders": "SMS-urile de la alte numere sunt ignorate. Gol = acceptă pe oricine (nerecomandat)."
+          "allowed_senders": "SMS-urile de la alte numere sunt ignorate. Gol = acceptă pe oricine (nerecomandat).",
+          "api_username": "Activează senzorii de stare (conexiune activă, uptime, trafic 4G, SIM, I/O, firmware). Gol = doar SMS.",
+          "api_password": "Lasă gol ca să păstrezi parola salvată."
         }
       }
+    },
+    "error": {
+      "invalid_api_auth": "Utilizator sau parolă API RutOS greșite.",
+      "api_password_required": "Introdu parola pentru utilizatorul API.",
+      "cannot_connect": "Routerul nu răspunde sau SMS Gateway Post/Get e oprit."
     }
   },
   "entity": {
@@ -92,6 +107,78 @@
       "sms": {
         "name": "SMS"
       }
+    },
+    "sensor": {
+      "active_connection": {
+        "name": "Conexiune activă",
+        "state": {
+          "wired": "Fir (WAN)",
+          "mobile": "Mobil (4G)",
+          "wifi": "Wi-Fi",
+          "other": "Alta",
+          "none": "Niciuna"
+        }
+      },
+      "last_boot": {
+        "name": "Ultima pornire"
+      },
+      "wan_uptime": {
+        "name": "Uptime WAN fir"
+      },
+      "mobile_uptime": {
+        "name": "Uptime mobil"
+      },
+      "mobile_data_today": {
+        "name": "Date mobile azi"
+      },
+      "mobile_data_month": {
+        "name": "Date mobile luna aceasta"
+      },
+      "mobile_state": {
+        "name": "Stare mobil"
+      },
+      "mobile_type": {
+        "name": "Tip rețea mobilă"
+      },
+      "sim_state": {
+        "name": "Stare SIM"
+      },
+      "wan_ip": {
+        "name": "IP WAN"
+      },
+      "mobile_ip": {
+        "name": "IP mobil"
+      },
+      "ram_usage": {
+        "name": "Utilizare RAM"
+      },
+      "load_1m": {
+        "name": "Încărcare (1 min)"
+      }
+    },
+    "binary_sensor": {
+      "on_backup": {
+        "name": "Internet pe backup (4G)"
+      },
+      "wan_connected": {
+        "name": "WAN fir"
+      },
+      "mobile_connected": {
+        "name": "Conexiune mobilă"
+      },
+      "digital_input": {
+        "name": "Intrare digitală {id}"
+      }
+    },
+    "switch": {
+      "digital_output": {
+        "name": "Ieșire digitală {id}"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
+      }
     }
   },
   "exceptions": {
@@ -109,6 +196,9 @@
     },
     "multiple_routers": {
       "message": "Sunt mai multe routere configurate; alege unul cu config_entry_id."
+    },
+    "io_failed": {
+      "message": "Nu am putut schimba {id}: {error}"
     }
   },
   "services": {

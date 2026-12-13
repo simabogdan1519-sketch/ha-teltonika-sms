@@ -21,12 +21,16 @@
         "data": {
           "notify_name": "Notify service name",
           "default_recipients": "Default recipients",
-          "allowed_senders": "Allowed senders (incoming SMS)"
+          "allowed_senders": "Allowed senders (incoming SMS)",
+          "api_username": "RutOS API username (optional)",
+          "api_password": "RutOS API password"
         },
         "data_description": {
           "notify_name": "Creates notify.NAME (supports target: with phone numbers).",
           "default_recipients": "Used when no target is given and by the notify entity.",
-          "allowed_senders": "SMS from other numbers are ignored. Empty = accept everyone (not recommended)."
+          "allowed_senders": "SMS from other numbers are ignored. Empty = accept everyone (not recommended).",
+          "api_username": "Enables status entities (active connection, uptime, mobile data, SIM, I/O, firmware). Empty = SMS only.",
+          "api_password": "Leave empty to keep the stored password."
         }
       },
       "reauth_confirm": {
@@ -49,7 +53,9 @@
     },
     "error": {
       "cannot_connect": "Cannot reach the router, or SMS Gateway Post/Get is disabled.",
-      "invalid_auth": "Wrong Post/Get username or password."
+      "invalid_auth": "Wrong Post/Get username or password.",
+      "invalid_api_auth": "Wrong RutOS API username or password.",
+      "api_password_required": "Enter the password for the API user."
     },
     "abort": {
       "already_configured": "This router is already configured.",
@@ -65,14 +71,23 @@
         "data": {
           "notify_name": "Notify service name",
           "default_recipients": "Default recipients",
-          "allowed_senders": "Allowed senders (incoming SMS)"
+          "allowed_senders": "Allowed senders (incoming SMS)",
+          "api_username": "RutOS API username (optional)",
+          "api_password": "RutOS API password"
         },
         "data_description": {
           "notify_name": "Creates notify.NAME (supports target: with phone numbers).",
           "default_recipients": "Used when no target is given and by the notify entity.",
-          "allowed_senders": "SMS from other numbers are ignored. Empty = accept everyone (not recommended)."
+          "allowed_senders": "SMS from other numbers are ignored. Empty = accept everyone (not recommended).",
+          "api_username": "Enables status entities (active connection, uptime, mobile data, SIM, I/O, firmware). Empty = SMS only.",
+          "api_password": "Leave empty to keep the stored password."
         }
       }
+    },
+    "error": {
+      "invalid_api_auth": "Wrong RutOS API username or password.",
+      "api_password_required": "Enter the password for the API user.",
+      "cannot_connect": "Cannot reach the router, or SMS Gateway Post/Get is disabled."
     }
   },
   "entity": {
@@ -92,6 +107,78 @@
       "sms": {
         "name": "SMS"
       }
+    },
+    "sensor": {
+      "active_connection": {
+        "name": "Active connection",
+        "state": {
+          "wired": "Wired WAN",
+          "mobile": "Mobile (4G)",
+          "wifi": "Wi-Fi",
+          "other": "Other",
+          "none": "None"
+        }
+      },
+      "last_boot": {
+        "name": "Last boot"
+      },
+      "wan_uptime": {
+        "name": "Wired WAN uptime"
+      },
+      "mobile_uptime": {
+        "name": "Mobile uptime"
+      },
+      "mobile_data_today": {
+        "name": "Mobile data today"
+      },
+      "mobile_data_month": {
+        "name": "Mobile data this month"
+      },
+      "mobile_state": {
+        "name": "Mobile state"
+      },
+      "mobile_type": {
+        "name": "Mobile network type"
+      },
+      "sim_state": {
+        "name": "SIM state"
+      },
+      "wan_ip": {
+        "name": "WAN IP"
+      },
+      "mobile_ip": {
+        "name": "Mobile IP"
+      },
+      "ram_usage": {
+        "name": "RAM usage"
+      },
+      "load_1m": {
+        "name": "Load (1 min)"
+      }
+    },
+    "binary_sensor": {
+      "on_backup": {
+        "name": "Internet on backup (4G)"
+      },
+      "wan_connected": {
+        "name": "Wired WAN"
+      },
+      "mobile_connected": {
+        "name": "Mobile connection"
+      },
+      "digital_input": {
+        "name": "Digital input {id}"
+      }
+    },
+    "switch": {
+      "digital_output": {
+        "name": "Digital output {id}"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
+      }
     }
   },
   "exceptions": {
@@ -109,6 +196,9 @@
     },
     "multiple_routers": {
       "message": "Several routers are configured; choose one with config_entry_id."
+    },
+    "io_failed": {
+      "message": "Could not change {id}: {error}"
     }
   },
   "services": {
