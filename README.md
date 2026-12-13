@@ -22,7 +22,7 @@ Enter a RutOS **API user** in the integration options to get:
 * `binary_sensor` Wired WAN / Mobile connection (connectivity)
 * Mobile data today / this month, SIM state, mobile state & network type
 * CPU load (same value as the WebUI), RAM & flash usage, last boot, WAN/mobile uptime & IP
-* Digital input(s) as `binary_sensor`, digital output(s) as `switch`
+* Digital input(s) as `binary_sensor`, digital output(s) as `switch` (disabled by default – enable them if something is wired to the I/O pins)
 * `update` entity showing whether a newer firmware is available
 
 Data is read every 30 s with a single `/api/bulk` request. If the API user is
@@ -79,6 +79,11 @@ actions:
       target: "{{ trigger.event.data.from }}"
       message: "OK"
 ```
+
+## Troubleshooting
+
+*Settings → Devices & services → Teltonika RUT SMS → ⋮ → Download diagnostics*
+gives the parsed router status with passwords, numbers and IPs redacted.
 
 Notes
 * Numbers are normalised (`+40…`, `0040…`, `40…` → `+40…`; national `07…`
