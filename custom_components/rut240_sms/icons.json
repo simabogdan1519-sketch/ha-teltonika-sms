@@ -1,7 +1,73 @@
 {
   "entity": {
-    "event": { "sms_received": { "default": "mdi:message-arrow-left" } },
-    "notify": { "sms": { "default": "mdi:message-arrow-right" } }
+    "event": {
+      "sms_received": {
+        "default": "mdi:message-arrow-left"
+      }
+    },
+    "notify": {
+      "sms": {
+        "default": "mdi:message-arrow-right"
+      }
+    },
+    "sensor": {
+      "active_connection": {
+        "default": "mdi:wan"
+      },
+      "last_boot": {
+        "default": "mdi:restart"
+      },
+      "wan_uptime": {
+        "default": "mdi:ethernet"
+      },
+      "mobile_uptime": {
+        "default": "mdi:signal-4g"
+      },
+      "mobile_data_today": {
+        "default": "mdi:swap-vertical"
+      },
+      "mobile_data_month": {
+        "default": "mdi:swap-vertical"
+      },
+      "mobile_state": {
+        "default": "mdi:signal-4g"
+      },
+      "mobile_type": {
+        "default": "mdi:signal-4g"
+      },
+      "sim_state": {
+        "default": "mdi:sim"
+      },
+      "wan_ip": {
+        "default": "mdi:ip-network"
+      },
+      "mobile_ip": {
+        "default": "mdi:ip-network"
+      },
+      "ram_usage": {
+        "default": "mdi:memory"
+      },
+      "load_1m": {
+        "default": "mdi:chip"
+      }
+    },
+    "binary_sensor": {
+      "on_backup": {
+        "default": "mdi:backup-restore"
+      },
+      "digital_input": {
+        "default": "mdi:electric-switch"
+      }
+    },
+    "switch": {
+      "digital_output": {
+        "default": "mdi:electric-switch-closed"
+      }
+    }
   },
-  "services": { "send_sms": { "service": "mdi:message-text-fast" } }
+  "services": {
+    "send_sms": {
+      "service": "mdi:message-text-fast"
+    }
+  }
 }

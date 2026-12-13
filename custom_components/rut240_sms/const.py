@@ -32,3 +32,8 @@ SERVICE_SEND_SMS: Final = "send_sms"
 
 # Hard limit so a bad template can't spam half the phonebook.
 MAX_RECIPIENTS: Final = 20
+
+# --- RutOS REST API (optional, for status entities) ---
+CONF_API_USERNAME: Final = "api_username"
+CONF_API_PASSWORD: Final = "api_password"
+SCAN_INTERVAL_SECONDS: Final = 30

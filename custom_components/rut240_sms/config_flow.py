@@ -32,7 +32,10 @@ from .api import (
     build_base_url,
     normalize_numbers,
 )
+from .rest import Rut240RestClient
 from .const import (
+    CONF_API_PASSWORD,
+    CONF_API_USERNAME,
     CONF_ALLOWED_SENDERS,
     CONF_DEFAULT_RECIPIENTS,
     CONF_NOTIFY_NAME,
@@ -59,6 +62,30 @@ async def _validate(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[str, s
         await client.async_validate()
     except Rut240AuthError:
         return {"base": "invalid_auth"}
+    except Rut240ConnectionError:
+        return {"base": "cannot_connect"}
+    return {}
+
+
+async def _validate_api(
+    hass: HomeAssistant, host: str, verify_ssl: bool, options: Mapping[str, Any]
+) -> dict[str, str]:
+    """Optional RutOS API user (status entities). Empty = disabled."""
+    user = options.get(CONF_API_USERNAME)
+    if not user:
+        return {}
+    if not options.get(CONF_API_PASSWORD):
+        return {CONF_API_PASSWORD: "api_password_required"}
+    client = Rut240RestClient(
+        async_get_clientsession(hass, verify_ssl=verify_ssl),
+        host,
+        user,
+        options[CONF_API_PASSWORD],
+    )
+    try:
+        await client.async_login()
+    except Rut240AuthError:
+        return {"base": "invalid_api_auth"}
     except Rut240ConnectionError:
         return {"base": "cannot_connect"}
     return {}
@@ -120,15 +147,26 @@ class Rut240ConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Second step: who gets SMS by default / who may send commands."""
+        errors: dict[str, str] = {}
         if user_input is not None:
             options = _clean_options(user_input)
-            host = self._data[CONF_HOST].split("://", 1)[-1]
-            return self.async_create_entry(
-                title=f"Teltonika SMS ({host})", data=self._data, options=options
+            errors = await _validate_api(
+                self.hass,
+                self._data[CONF_HOST],
+                self._data.get(CONF_VERIFY_SSL, False),
+                options,
             )
+            if not errors:
+                host = self._data[CONF_HOST].split("://", 1)[-1]
+                return self.async_create_entry(
+                    title=f"Teltonika SMS ({host})", data=self._data, options=options
+                )
         return self.async_show_form(
             step_id="recipients",
-            data_schema=_options_schema({}),
+            data_schema=self.add_suggested_values_to_schema(
+                _options_schema({}), user_input or {}
+            ),
+            errors=errors,
             description_placeholders={
                 "webhook_url": _webhook_url(self.hass, self._webhook_id),
                 "text_param": INBOUND_TEXT_PARAM,
@@ -212,12 +250,26 @@ def _options_schema(current: Mapping[str, Any]) -> vol.Schema:
                 CONF_ALLOWED_SENDERS,
                 default=current.get(CONF_ALLOWED_SENDERS, []),
             ): _PHONES,
+            vol.Optional(
+                CONF_API_USERNAME,
+                description={"suggested_value": current.get(CONF_API_USERNAME, "")},
+            ): str,
+            vol.Optional(CONF_API_PASSWORD): _PASSWORD,
         }
     )
 
 
-def _clean_options(user_input: Mapping[str, Any]) -> dict[str, Any]:
+def _clean_options(
+    user_input: Mapping[str, Any], previous: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
+    previous = previous or {}
+    api_user = (user_input.get(CONF_API_USERNAME) or "").strip()
+    api_pass = user_input.get(CONF_API_PASSWORD) or ""
+    if api_user and not api_pass and api_user == previous.get(CONF_API_USERNAME):
+        api_pass = previous.get(CONF_API_PASSWORD, "")  # keep stored password
     return {
+        CONF_API_USERNAME: api_user,
+        CONF_API_PASSWORD: api_pass if api_user else "",
         CONF_NOTIFY_NAME: slugify(user_input.get(CONF_NOTIFY_NAME) or DEFAULT_NOTIFY_NAME),
         CONF_DEFAULT_RECIPIENTS: normalize_numbers(
             user_input.get(CONF_DEFAULT_RECIPIENTS)
@@ -232,11 +284,21 @@ class Rut240OptionsFlow(OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(data=_clean_options(user_input))
+            options = _clean_options(user_input, self.config_entry.options)
+            errors = await _validate_api(
+                self.hass,
+                self.config_entry.data[CONF_HOST],
+                self.config_entry.data.get(CONF_VERIFY_SSL, False),
+                options,
+            )
+            if not errors:
+                return self.async_create_entry(data=options)
         return self.async_show_form(
             step_id="init",
             data_schema=_options_schema(self.config_entry.options),
+            errors=errors,
             description_placeholders={
                 "webhook_url": _webhook_url(
                     self.hass, self.config_entry.data[CONF_WEBHOOK_ID]

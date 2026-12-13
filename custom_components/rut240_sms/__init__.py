@@ -40,7 +40,11 @@ from .api import (
     normalize_number,
     normalize_numbers,
 )
+from .coordinator import Rut240Coordinator
+from .rest import Rut240RestClient
 from .const import (
+    CONF_API_PASSWORD,
+    CONF_API_USERNAME,
     ATTR_COMMAND,
     ATTR_CONFIG_ENTRY_ID,
     ATTR_ENTRY_ID,
@@ -61,7 +65,14 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS: list[Platform] = [Platform.EVENT, Platform.NOTIFY]
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.EVENT,
+    Platform.NOTIFY,
+    Platform.SENSOR,
+    Platform.SWITCH,
+    Platform.UPDATE,
+]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 DATA_HASS_CONFIG = f"{DOMAIN}_hass_config"
@@ -82,6 +93,7 @@ class Rut240RuntimeData:
     """Runtime objects for one router."""
 
     client: Rut240Client
+    coordinator: Rut240Coordinator | None = None
     default_recipients: list[str] = field(default_factory=list)
     allowed_senders: list[str] = field(default_factory=list)
 
@@ -166,8 +178,31 @@ async def async_setup_entry(hass: HomeAssistant, entry: Rut240ConfigEntry) -> bo
     except Rut240ConnectionError as err:
         raise ConfigEntryNotReady(str(err)) from err
 
+    coordinator: Rut240Coordinator | None = None
+    if entry.options.get(CONF_API_USERNAME) and entry.options.get(CONF_API_PASSWORD):
+        coordinator = Rut240Coordinator(
+            hass,
+            Rut240RestClient(
+                async_get_clientsession(
+                    hass, verify_ssl=entry.data.get(CONF_VERIFY_SSL, False)
+                ),
+                entry.data[CONF_HOST],
+                entry.options[CONF_API_USERNAME],
+                entry.options[CONF_API_PASSWORD],
+            ),
+            entry.title,
+        )
+        # Status is optional: never block SMS if the API is down / misconfigured.
+        await coordinator.async_refresh()
+        if not coordinator.last_update_success:
+            _LOGGER.warning(
+                "RutOS API not reachable yet (%s); status entities will retry",
+                coordinator.last_exception,
+            )
+
     entry.runtime_data = Rut240RuntimeData(
         client=client,
+        coordinator=coordinator,
         default_recipients=normalize_numbers(entry.options.get(CONF_DEFAULT_RECIPIENTS)),
         allowed_senders=normalize_numbers(entry.options.get(CONF_ALLOWED_SENDERS)),
     )
