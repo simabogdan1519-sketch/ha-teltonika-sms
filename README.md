@@ -1,69 +1,135 @@
-# Teltonika RUT SMS (Home Assistant)
+# Teltonika RUT SMS for Home Assistant
 
-Send SMS from Home Assistant through a Teltonika RutOS router (RUT240, RUT241,
-RUT950, RUTX…) and trigger automations from **received** SMS. 100 % local, no
-cloud, set up from the UI.
+[![Validate](https://github.com/simabogdan1519-sketch/ha-teltonika-sms/actions/workflows/validate.yml/badge.svg)](https://github.com/simabogdan1519-sketch/ha-teltonika-sms/actions/workflows/validate.yml)
+[![Tests](https://github.com/simabogdan1519-sketch/ha-teltonika-sms/actions/workflows/tests.yml/badge.svg)](https://github.com/simabogdan1519-sketch/ha-teltonika-sms/actions/workflows/tests.yml)
+[![Release](https://img.shields.io/github/v/release/simabogdan1519-sketch/ha-teltonika-sms)](https://github.com/simabogdan1519-sketch/ha-teltonika-sms/releases)
 
-| What you get | |
+Send SMS from Home Assistant through a Teltonika RutOS router, trigger
+automations from **received** SMS, and (optionally) monitor the router:
+active connection (fibre vs 4G backup), mobile data, CPU/RAM, firmware.
+100 % local, no cloud, configured from the UI.
+
+**Requirements:** Home Assistant 2025.2 or newer, a Teltonika router with
+RutOS 7.x and a SIM card. Developed and tested on a RUT240 (RUT2_R_00.07.06);
+other RutOS 7 routers with SMS (RUT241, RUT950, RUT955, RUTX…) use the same
+API and should work – feedback welcome.
+
+## Features
+
+| | |
 |---|---|
-| `notify.sms` (name configurable) | `target:` = one or more phone numbers |
-| `notify.send_message` on entity *SMS* | sends to the default recipients |
-| `rut240_sms.send_sms` action | same as notify, picks the router if you have several |
-| event `rut240_sms_received` | `from`, `text`, `command` (lower-case, single spaces) |
-| entity `event.…_sms_received` | same data, usable from the UI automation editor |
-| **Router status** (optional, needs a RutOS API user) | see below |
+| `notify.sms` (name configurable) | send to one or more numbers with `target:` |
+| `notify.send_message` on the *SMS* entity | send to the default recipients |
+| `rut240_sms.send_sms` action | like `notify.sms`; choose the router with `config_entry_id` if you have several |
+| event `rut240_sms_received` | fired for every allowed incoming SMS |
+| *SMS received* event entity | the same, usable in the UI automation editor |
+| Router status sensors | optional, see [Router status](#router-status-optional) |
 
-### Router status (optional)
+## 1. Router setup
 
-Enter a RutOS **API user** in the integration options to get:
+RutOS WebUI, switch to **Advanced** mode (top right).
 
-* `sensor` **Active connection** (`wired` / `mobile` / `wifi` / `none`) and
-  `binary_sensor` **Internet on backup (4G)** – know when the fibre is down
-* `binary_sensor` Wired WAN / Mobile connection (connectivity)
-* Mobile data today / this month, SIM state, mobile state & network type
-* CPU load (same value as the WebUI), RAM & flash usage, last boot, WAN/mobile uptime & IP
-* Digital input(s) as `binary_sensor`, digital output(s) as `switch` (disabled by default – enable them if something is wired to the I/O pins)
-* `update` entity showing whether a newer firmware is available
+### 1.1 Sending – SMS Gateway Post/Get (required)
 
-Data is read every 30 s with a single `/api/bulk` request. If the API user is
-wrong or the API is down, only these entities become unavailable – SMS keeps
-working. The API user needs read access (default `user` group) and write
-access to `services/io/general` if you want to switch the digital output.
+*Services → Mobile Utilities → SMS Gateway → Post/Get*
 
-## 1. Router setup (RutOS 7.x, WebUI in *Advanced* mode)
+* Enable, create a username and password
+* *Access*: allow only **sms_send** (least privilege)
 
-1. **Services → Mobile Utilities → SMS Gateway → Post/Get**
-   Enable, *Access* = only `sms_send`, create a username/password.
-2. **SMS Gateway → SMS Forwarding → SMS Forwarding To HTTP** (for incoming SMS)
-   * Enable, Include sender's number **on**, Number value name `sender`
-   * Method `Get`, Message value name `text`
-   * URL = the webhook URL shown by the integration (step 2 of setup or
-     *Configure*), e.g. `http://192.168.1.10:8123/api/webhook/…`
-3. If Home Assistant reaches the router through its **WAN** port:
-   **System → Administration → Access Control** → *Enable remote HTTPS access*,
-   then restrict the `Enable_HTTPS_WAN` traffic rule to your LAN subnets
-   (the WAN zone also contains the mobile interface).
+### 1.2 Receiving – SMS Forwarding To HTTP (optional)
+
+*Services → Mobile Utilities → SMS Gateway → SMS Forwarding → SMS Forwarding To HTTP*
+
+| Field | Value |
+|---|---|
+| Enable | on |
+| Method | `Get` |
+| URL | the webhook URL shown by the integration (setup step 2 or *Configure*), e.g. `http://192.168.1.10:8123/api/webhook/…` |
+| Message value name | `text` |
+| Include sender's number | on |
+| Number value name | `sender` |
+
+The router must reach Home Assistant on the local network (the webhook is
+LAN-only). Use Home Assistant's IP address, not a cloud/Nabu Casa URL.
+
+### 1.3 Router status – API user (optional)
+
+*System → Administration → User Settings → System Users → Add*
+
+* Username without underscores (RutOS rejects them), e.g. `ha-api`
+* Group: **user** (read-only by default is enough)
+* Only if you want to switch the digital output: edit the group and add
+  **write** access to `services/io/general`
+
+### 1.4 Router reachable only through its WAN port?
+
+If Home Assistant is on the network *in front of* the router (router WAN
+plugged into your LAN): *System → Administration → Access Control* →
+enable **remote HTTPS access**, then in *Network → Firewall → Traffic rules*
+restrict `Enable_HTTPS_WAN` to your LAN subnet(s) – the WAN zone also
+contains the mobile interface, so don't leave it open to everyone.
 
 ## 2. Install
 
-* HACS → ⋮ → *Custom repositories* → `https://github.com/simabogdan1519-sketch/ha-teltonika-sms` (type *Integration*), or
-* copy `custom_components/rut240_sms` into `/config/custom_components/`.
+**Home Assistant 2026.11+ (Marketplace):** *Marketplace → Add by link* →
+`https://github.com/simabogdan1519-sketch/ha-teltonika-sms` → *Teltonika RUT SMS* → *Install*.
 
-Restart, then *Settings → Devices & services → Add integration →
-Teltonika RUT SMS*. Credentials are checked without sending an SMS.
+**Older versions with HACS:** *HACS → ⋮ → Custom repositories* → the URL above,
+type *Integration* → download.
 
-## 3. Use
+**Manual:** copy `custom_components/rut240_sms` to `/config/custom_components/`.
+
+Restart Home Assistant, then *Settings → Devices & services → Add integration →
+Teltonika RUT SMS*.
+
+## 3. Configuration
+
+**Step 1 – router**
+
+| Option | |
+|---|---|
+| Router address | IP or URL, e.g. `192.168.1.1`; HTTPS is used when no scheme is given |
+| Post/Get username / password | from 1.1 – checked **without** sending an SMS |
+| Verify SSL | leave off for the router's self-signed certificate |
+
+**Step 2 – options** (can be changed later with *Configure*)
+
+| Option | |
+|---|---|
+| Notify service name | `sms` → `notify.sms` |
+| Default recipients | used when no `target` is given and by the notify entity |
+| Allowed senders | incoming SMS from other numbers are ignored; empty = accept all (not recommended) |
+| RutOS API username / password | from 1.3; empty = SMS only. Leave the password empty to keep the stored one |
+
+Host and credentials can be changed with *Reconfigure*; a wrong Post/Get
+password triggers a re-authentication prompt.
+
+## 4. Usage
+
+### Send
 
 ```yaml
 action: notify.sms
 data:
+  title: "Alarm"            # optional, becomes the first line
   message: "Door opened at {{ now().strftime('%H:%M') }}"
-  target:
+  target:                   # list, single number or "nr1, nr2"; omit = default recipients
     - "+40712345678"
-    - "+40722345678"   # list, single number or "nr1, nr2"
+    - "+40722345678"
 ```
 
-Incoming SMS (only from *Allowed senders*):
+```yaml
+action: rut240_sms.send_sms
+data:
+  message: "Hello"
+  target: "+40712345678"
+  config_entry_id: 01J...   # only needed with more than one router
+```
+
+### Receive
+
+Event data: `from` (normalised number), `text` (as received),
+`command` (lower-case, single spaces – easy to match), `entry_id`.
 
 ```yaml
 triggers:
@@ -73,20 +139,82 @@ triggers:
       command: "lights on"
 actions:
   - action: light.turn_on
-    target: { entity_id: light.living }
+    target:
+      entity_id: light.living_room
   - action: notify.sms
     data:
       target: "{{ trigger.event.data.from }}"
-      message: "OK"
+      message: "Lights are on"
 ```
+
+## Router status (optional)
+
+Needs the API user from 1.3. One `/api/bulk` request every 30 s. If the API is
+unreachable or the password is wrong, only these entities become
+unavailable – SMS keeps working.
+
+| Entity | |
+|---|---|
+| Active connection | `wired` / `mobile` / `wifi` / `other` / `none` (lowest-metric default route) |
+| Internet on backup (4G) | on when traffic goes over the mobile connection |
+| Wired WAN, Mobile connection | connectivity |
+| CPU load, RAM usage | % (CPU = the value shown in the WebUI) |
+| Mobile data today / this month | from the router's data-usage counters |
+| Mobile state, Mobile network type, SIM state | diagnostic |
+| Last boot, Flash usage | diagnostic |
+| WAN IP, Mobile IP, WAN/Mobile uptime, Load (1 min) | diagnostic, disabled by default |
+| Digital input / output | disabled by default; enable if something is wired to the I/O pins |
+| Firmware | update entity, shows when a newer firmware exists (install it from the router) |
+
+Example – notify when the router falls back to 4G:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.teltonika_sms_192_168_1_1_internet_on_backup_4g
+    to: "on"
+    for: "00:01:00"
+actions:
+  - action: notify.sms
+    data:
+      message: "Fibre is down, running on 4G"
+```
+
+## Notes and limitations
+
+* Phone numbers are normalised: `+40…`, `0040…` and `40…` become `+40…`,
+  national numbers (`07…`) are kept. Templates that turn `+40…` into an
+  integer are handled.
+* Max 20 recipients per call; each recipient is a separate SMS.
+* The text is passed to the router as-is (diacritics included); how long
+  messages are split is up to RutOS.
+* Voice calls are not supported (the RutOS API has no call function).
+* The Post/Get credentials travel in the URL query over HTTPS to the router –
+  give that user access to `sms_send` only.
 
 ## Troubleshooting
 
-*Settings → Devices & services → Teltonika RUT SMS → ⋮ → Download diagnostics*
-gives the parsed router status with passwords, numbers and IPs redacted.
+* *Cannot reach the router* – check the address, that Post/Get is enabled, and
+  (WAN access) the remote HTTPS rule from 1.4.
+* *No event on incoming SMS* – check the forwarding URL/field names from 1.2
+  and that the sender is in *Allowed senders*. Enable debug logging:
+  ```yaml
+  logger:
+    logs:
+      custom_components.rut240_sms: debug
+  ```
+* *Status entities unavailable* – wrong API user/password, or the user's group
+  denies read access.
+* *Settings → Devices & services → Teltonika RUT SMS → ⋮ → Download diagnostics*
+  gives the parsed router status with passwords, numbers and IPs redacted –
+  attach it to issues.
 
-Notes
-* Numbers are normalised (`+40…`, `0040…`, `40…` → `+40…`; national `07…`
-  is kept). Templates that turn `+40…` into an integer are handled.
-* The webhook is LAN-only; senders not in the allow-list are ignored.
-* Max 20 recipients per call.
+## Removal
+
+Delete the integration in *Settings → Devices & services*, then remove it from
+the Marketplace/HACS (or delete `custom_components/rut240_sms`) and restart. On
+the router, disable Post/Get and SMS Forwarding To HTTP and delete the API user.
+
+## License
+
+MIT
