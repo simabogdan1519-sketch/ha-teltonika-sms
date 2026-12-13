@@ -77,6 +77,19 @@ def router(aioclient_mock):
     return state
 
 
+@pytest.fixture
+def all_enabled():
+    """I/O entities are disabled by default; enable everything for these tests."""
+    from unittest.mock import PropertyMock, patch
+
+    with patch(
+        "homeassistant.helpers.entity.Entity.entity_registry_enabled_default",
+        new_callable=PropertyMock,
+        return_value=True,
+    ):
+        yield
+
+
 async def setup(hass, options=OPTS):
     assert await async_setup_component(hass, "http", {})
     entry = MockConfigEntry(domain=DOMAIN, data=DATA, options=options, unique_id="r")
@@ -107,7 +120,7 @@ def test_parse_interfaces_active_connection():
     assert st2.active_connection == "mobile" and st2.wan_up is False
 
 
-async def test_status_entities(hass: HomeAssistant, router):
+async def test_status_entities(hass: HomeAssistant, router, all_enabled):
     await setup(hass)
     assert hass.states.get(ent(hass, "active_connection")).state == "wired"
     assert hass.states.get(ent(hass, "on_backup")).state == "off"
@@ -139,7 +152,7 @@ async def test_failover_to_mobile_and_firmware_update(hass, router):
     assert hass.states.get(ent(hass, "firmware")).state == "on"
 
 
-async def test_digital_output_switch(hass, router):
+async def test_digital_output_switch(hass, router, all_enabled):
     await setup(hass)
     sw = ent(hass, "io_dout1")
     assert hass.states.get(sw).state == "off"
@@ -199,3 +212,17 @@ async def test_options_api_validation_and_keep_password(hass, router):
     r = await hass.config_entries.options.async_configure(
         r["flow_id"], {"notify_name": "sms", "api_username": "ha-api", "api_password": "bad"})
     assert r["errors"] == {"base": "invalid_api_auth"}
+
+
+async def test_io_disabled_by_default_and_diagnostics(hass, router):
+    from custom_components.rut240_sms.diagnostics import async_get_config_entry_diagnostics
+
+    entry = await setup(hass)
+    reg = er.async_get(hass)
+    for key in ("io_din1", "io_dout1"):
+        assert reg.async_get(ent(hass, key)).disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    flat = str(diag)
+    assert "secret" not in flat and "ha-api" not in flat and "+40751898113" not in flat
+    assert diag["status"]["active_connection"] == "wired"
+    assert diag["status"]["wan_ip"] == "**REDACTED**"
