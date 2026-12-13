@@ -34,6 +34,8 @@ class Rut240Output(Rut240CoordinatorEntity, SwitchEntity):
     def __init__(self, entry, coordinator, io_id: str) -> None:
         super().__init__(entry, coordinator, f"io_{io_id}")
         self._io_id = io_id
+        # only if something is wired; needs write access to services/io/general
+        self._attr_entity_registry_enabled_default = False
         self._attr_translation_key = "digital_output"
         self._attr_translation_placeholders = {"id": io_id}
 

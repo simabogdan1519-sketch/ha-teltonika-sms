@@ -82,6 +82,7 @@ class Rut240DigitalInput(Rut240CoordinatorEntity, BinarySensorEntity):
     def __init__(self, entry, coordinator, io_id: str) -> None:
         super().__init__(entry, coordinator, f"io_{io_id}")
         self._io_id = io_id
+        self._attr_entity_registry_enabled_default = False  # only if wired
         self._attr_translation_key = "digital_input"
         self._attr_translation_placeholders = {"id": io_id}
 
