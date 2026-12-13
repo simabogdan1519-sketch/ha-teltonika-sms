@@ -112,11 +112,25 @@ SENSORS: tuple[Rut240SensorDescription, ...] = (
         value_fn=lambda s: s.mobile_ip,
     ),
     Rut240SensorDescription(
-        key="ram_usage",
+        key="cpu_load",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        value_fn=lambda s: s.cpu_percent,
+    ),
+    Rut240SensorDescription(
+        key="flash_usage",
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
         entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda s: s.flash_percent,
+    ),
+    Rut240SensorDescription(
+        key="ram_usage",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
         value_fn=lambda s: s.ram_percent,
     ),
     Rut240SensorDescription(

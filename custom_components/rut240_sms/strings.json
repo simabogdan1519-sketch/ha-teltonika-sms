@@ -149,6 +149,12 @@
       "mobile_ip": {
         "name": "Mobile IP"
       },
+      "cpu_load": {
+        "name": "CPU load"
+      },
+      "flash_usage": {
+        "name": "Flash usage"
+      },
       "ram_usage": {
         "name": "RAM usage"
       },

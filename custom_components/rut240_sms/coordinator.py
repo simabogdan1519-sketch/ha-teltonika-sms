@@ -39,6 +39,7 @@ class RouterStatus:
     uptime_seconds: int | None = None
     last_boot: datetime | None = None
     ram_percent: float | None = None
+    cpu_percent: float | None = None
     flash_percent: float | None = None
     load_1m: float | None = None
     active_connection: str | None = None
@@ -188,6 +189,10 @@ class Rut240Coordinator(DataUpdateCoordinator[RouterStatus]):
         st.ram_percent = (usage.get("memory") or {}).get("ram_percentage")
         st.flash_percent = (usage.get("memory") or {}).get("flash_percentage")
         st.load_1m = (usage.get("load") or {}).get("min1")
+        # Same value the WebUI shows as "CPU load" (single core: loadavg * 100)
+        cpu = usage.get("loadavg", st.load_1m)
+        if cpu is not None:
+            st.cpu_percent = round(float(cpu) * 100, 1)
 
         if isinstance(data.get(EP_IFACES), list):
             parse_interfaces(st, data[EP_IFACES])

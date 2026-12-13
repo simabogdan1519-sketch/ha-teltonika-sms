@@ -44,6 +44,12 @@
       "mobile_ip": {
         "default": "mdi:ip-network"
       },
+      "cpu_load": {
+        "default": "mdi:cpu-32-bit"
+      },
+      "flash_usage": {
+        "default": "mdi:harddisk"
+      },
       "ram_usage": {
         "default": "mdi:memory"
       },
