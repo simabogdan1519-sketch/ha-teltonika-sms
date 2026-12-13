@@ -21,7 +21,7 @@ Enter a RutOS **API user** in the integration options to get:
   `binary_sensor` **Internet on backup (4G)** – know when the fibre is down
 * `binary_sensor` Wired WAN / Mobile connection (connectivity)
 * Mobile data today / this month, SIM state, mobile state & network type
-* Last boot, WAN/mobile uptime & IP, RAM usage, load
+* CPU load (same value as the WebUI), RAM & flash usage, last boot, WAN/mobile uptime & IP
 * Digital input(s) as `binary_sensor`, digital output(s) as `switch`
 * `update` entity showing whether a newer firmware is available
 
