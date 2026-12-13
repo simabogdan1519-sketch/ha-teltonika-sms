@@ -37,7 +37,8 @@ def payloads(state):
                                        "conntype": "4G (LTE)", "oper": "DIGI RO", "simstate": "Inserted",
                                        "netstate": "Registered, home"}],
         "/api/sim_cards/status": [{"modem": "1-1", "sim": "1"}],
-        "/api/system/device/usage/status": {"uptime_seconds": 8252, "memory": {"ram_percentage": 80.16},
+        "/api/system/device/usage/status": {"uptime_seconds": 8252, "memory": {"ram_percentage": 80.16,
+                                            "flash_percentage": 10.32}, "loadavg": 0.39,
                                             "load": {"min1": 0.69}},
         "/api/interfaces/status": state["ifaces"],
         "/api/io/status": [{"id": "din1", "direction": "in", "value": "0", "io_name": "Input"},
@@ -115,6 +116,8 @@ async def test_status_entities(hass: HomeAssistant, router):
     assert hass.states.get(ent(hass, "sim_state")).state == "Inserted"
     assert hass.states.get(ent(hass, "mobile_data_today")).state not in ("unknown", "unavailable")
     assert float(hass.states.get(ent(hass, "ram_usage")).state) == pytest.approx(80.16)
+    assert float(hass.states.get(ent(hass, "cpu_load")).state) == pytest.approx(39.0)
+    assert float(hass.states.get(ent(hass, "flash_usage")).state) == pytest.approx(10.32)
     assert hass.states.get(ent(hass, "last_boot")).state not in ("unknown", "unavailable")
     assert hass.states.get(ent(hass, "io_din1")).state == "off"
     fw = hass.states.get(ent(hass, "firmware"))
