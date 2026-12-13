@@ -1,0 +1,138 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Router Teltonika (RutOS SMS Gateway)",
+        "description": "Pe router activează **Services → Mobile Utilities → SMS Gateway → Post/Get** cu acces doar la `sms_send`, apoi introdu aici utilizatorul Post/Get. Home Assistant trebuie să ajungă la interfața web a routerului (HTTPS) — prin WAN e nevoie de remote HTTPS + regulă de firewall.",
+        "data": {
+          "host": "Adresa routerului",
+          "username": "Utilizator Post/Get",
+          "password": "Parolă Post/Get",
+          "verify_ssl": "Verifică certificatul SSL"
+        },
+        "data_description": {
+          "host": "IP sau URL, ex. 192.168.1.1 sau https://192.168.1.1. Fără schemă se folosește HTTPS.",
+          "verify_ssl": "Lasă oprit pentru certificatul self-signed implicit al routerului."
+        }
+      },
+      "recipients": {
+        "title": "Destinatari și SMS primite",
+        "description": "Ca să primești SMS-uri în Home Assistant, pe router activează **SMS Gateway → SMS Forwarding → SMS Forwarding To HTTP**: Method `Get`, URL `{webhook_url}`, Message value name `{text_param}`, Include sender's number ON, Number value name `{sender_param}`. Routerul trebuie să ajungă la Home Assistant în LAN.",
+        "data": {
+          "notify_name": "Nume serviciu notify",
+          "default_recipients": "Destinatari impliciți",
+          "allowed_senders": "Expeditori permiși (SMS primite)"
+        },
+        "data_description": {
+          "notify_name": "Creează notify.NUME (acceptă target: cu numere de telefon).",
+          "default_recipients": "Folosiți când nu dai target și de entitatea notify.",
+          "allowed_senders": "SMS-urile de la alte numere sunt ignorate. Gol = acceptă pe oricine (nerecomandat)."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reautentificare",
+        "description": "Routerul a respins credențialele Post/Get.",
+        "data": {
+          "username": "Utilizator Post/Get",
+          "password": "Parolă Post/Get"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurare router",
+        "data": {
+          "host": "Adresa routerului",
+          "username": "Utilizator Post/Get",
+          "password": "Parolă Post/Get",
+          "verify_ssl": "Verifică certificatul SSL"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Routerul nu răspunde sau SMS Gateway Post/Get e oprit.",
+      "invalid_auth": "Utilizator sau parolă Post/Get greșite."
+    },
+    "abort": {
+      "already_configured": "Routerul e deja configurat.",
+      "reauth_successful": "Reautentificare reușită.",
+      "reconfigure_successful": "Reconfigurare reușită."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opțiuni SMS",
+        "description": "URL pentru SMS Forwarding To HTTP pe router: `{webhook_url}` (Method Get, Message value name `{text_param}`, Number value name `{sender_param}`).",
+        "data": {
+          "notify_name": "Nume serviciu notify",
+          "default_recipients": "Destinatari impliciți",
+          "allowed_senders": "Expeditori permiși (SMS primite)"
+        },
+        "data_description": {
+          "notify_name": "Creează notify.NUME (acceptă target: cu numere de telefon).",
+          "default_recipients": "Folosiți când nu dai target și de entitatea notify.",
+          "allowed_senders": "SMS-urile de la alte numere sunt ignorate. Gol = acceptă pe oricine (nerecomandat)."
+        }
+      }
+    }
+  },
+  "entity": {
+    "event": {
+      "sms_received": {
+        "name": "SMS primit",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "received": "Primit"
+            }
+          }
+        }
+      }
+    },
+    "notify": {
+      "sms": {
+        "name": "SMS"
+      }
+    }
+  },
+  "exceptions": {
+    "no_recipients": {
+      "message": "Nu ai dat niciun număr și nu sunt setați destinatari impliciți."
+    },
+    "auth_failed": {
+      "message": "Routerul a respins credențialele Post/Get."
+    },
+    "send_failed": {
+      "message": "SMS către {numbers} eșuat: {error}"
+    },
+    "no_router": {
+      "message": "Niciun router Teltonika SMS încărcat."
+    },
+    "multiple_routers": {
+      "message": "Sunt mai multe routere configurate; alege unul cu config_entry_id."
+    }
+  },
+  "services": {
+    "send_sms": {
+      "name": "Trimite SMS",
+      "description": "Trimite un SMS prin routerul Teltonika.",
+      "fields": {
+        "message": {
+          "name": "Mesaj",
+          "description": "Textul SMS-ului."
+        },
+        "target": {
+          "name": "Numere de telefon",
+          "description": "Un număr, o listă sau 'nr1, nr2'. Gol = destinatarii impliciți."
+        },
+        "title": {
+          "name": "Titlu",
+          "description": "Prima linie, opțional."
+        },
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Necesar doar dacă ai mai multe routere."
+        }
+      }
+    }
+  }
+}
