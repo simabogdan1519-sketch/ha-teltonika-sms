@@ -1,0 +1,7 @@
+{
+  "entity": {
+    "event": { "sms_received": { "default": "mdi:message-arrow-left" } },
+    "notify": { "sms": { "default": "mdi:message-arrow-right" } }
+  },
+  "services": { "send_sms": { "service": "mdi:message-text-fast" } }
+}
