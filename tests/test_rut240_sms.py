@@ -86,6 +86,8 @@ async def test_flow_invalid_auth_then_ok(hass: HomeAssistant, aioclient_mock):
         "notify_name": "sms_casa",
         "default_recipients": ["+40751898113"],
         "allowed_senders": ["0751898113"],
+        "api_username": "",
+        "api_password": "",
     }
 
 
