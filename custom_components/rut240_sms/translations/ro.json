@@ -149,6 +149,12 @@
       "mobile_ip": {
         "name": "IP mobil"
       },
+      "cpu_load": {
+        "name": "Încărcare CPU"
+      },
+      "flash_usage": {
+        "name": "Utilizare flash"
+      },
       "ram_usage": {
         "name": "Utilizare RAM"
       },
