@@ -14,6 +14,17 @@ RutOS 7.x and a SIM card. Developed and tested on a RUT240 (RUT2_R_00.07.06);
 other RutOS 7 routers with SMS (RUT241, RUT950, RUT955, RUTX…) use the same
 API and should work – feedback welcome.
 
+### How is this different from the built-in Teltonika integration?
+
+Home Assistant's core [Teltonika integration](https://www.home-assistant.io/integrations/teltonika/)
+monitors the router (signal, modem temperature, connectivity) but does **not**
+send or receive SMS. This integration turns the router into an **SMS gateway**
+for Home Assistant – SMS notifications, SMS commands that trigger automations,
+and 4G-backup / failover detection. Both can be installed side by side.
+
+Keywords: Teltonika SMS Home Assistant, RUT240 SMS notify, RutOS SMS gateway,
+send SMS from Home Assistant without cloud, GSM SMS alarm notification.
+
 ## Features
 
 | | |
