@@ -1,0 +1,22 @@
+send_sms:
+  fields:
+    message:
+      required: true
+      example: "Ușa s-a deschis"
+      selector:
+        text:
+          multiline: true
+    target:
+      required: false
+      example: '["+40751234567", "+40722123456"]'
+      selector:
+        object:
+    title:
+      required: false
+      selector:
+        text:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: rut240_sms
