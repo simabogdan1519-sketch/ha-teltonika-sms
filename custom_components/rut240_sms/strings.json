@@ -1,0 +1,138 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Teltonika router (RutOS SMS Gateway)",
+        "description": "On the router enable **Services → Mobile Utilities → SMS Gateway → Post/Get** with access only to `sms_send`, then enter that Post/Get user here. Make sure Home Assistant can reach the router web UI (HTTPS) — from WAN this needs remote HTTPS access + a firewall rule.",
+        "data": {
+          "host": "Router address",
+          "username": "Post/Get username",
+          "password": "Post/Get password",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "host": "IP or URL, e.g. 192.168.1.1 or https://192.168.1.1. HTTPS is used if no scheme is given.",
+          "verify_ssl": "Leave off for the router's default self-signed certificate."
+        }
+      },
+      "recipients": {
+        "title": "Recipients and incoming SMS",
+        "description": "To receive SMS in Home Assistant, on the router enable **SMS Gateway → SMS Forwarding → SMS Forwarding To HTTP**: Method `Get`, URL `{webhook_url}`, Message value name `{text_param}`, Include sender's number ON, Number value name `{sender_param}`. The router must call Home Assistant on the LAN.",
+        "data": {
+          "notify_name": "Notify service name",
+          "default_recipients": "Default recipients",
+          "allowed_senders": "Allowed senders (incoming SMS)"
+        },
+        "data_description": {
+          "notify_name": "Creates notify.NAME (supports target: with phone numbers).",
+          "default_recipients": "Used when no target is given and by the notify entity.",
+          "allowed_senders": "SMS from other numbers are ignored. Empty = accept everyone (not recommended)."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate",
+        "description": "The router rejected the Post/Get credentials.",
+        "data": {
+          "username": "Post/Get username",
+          "password": "Post/Get password"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure router",
+        "data": {
+          "host": "Router address",
+          "username": "Post/Get username",
+          "password": "Post/Get password",
+          "verify_ssl": "Verify SSL certificate"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot reach the router, or SMS Gateway Post/Get is disabled.",
+      "invalid_auth": "Wrong Post/Get username or password."
+    },
+    "abort": {
+      "already_configured": "This router is already configured.",
+      "reauth_successful": "Re-authentication successful.",
+      "reconfigure_successful": "Reconfiguration successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SMS options",
+        "description": "Router SMS Forwarding To HTTP URL: `{webhook_url}` (Method Get, Message value name `{text_param}`, Number value name `{sender_param}`).",
+        "data": {
+          "notify_name": "Notify service name",
+          "default_recipients": "Default recipients",
+          "allowed_senders": "Allowed senders (incoming SMS)"
+        },
+        "data_description": {
+          "notify_name": "Creates notify.NAME (supports target: with phone numbers).",
+          "default_recipients": "Used when no target is given and by the notify entity.",
+          "allowed_senders": "SMS from other numbers are ignored. Empty = accept everyone (not recommended)."
+        }
+      }
+    }
+  },
+  "entity": {
+    "event": {
+      "sms_received": {
+        "name": "SMS received",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "received": "Received"
+            }
+          }
+        }
+      }
+    },
+    "notify": {
+      "sms": {
+        "name": "SMS"
+      }
+    }
+  },
+  "exceptions": {
+    "no_recipients": {
+      "message": "No phone number given and no default recipients configured."
+    },
+    "auth_failed": {
+      "message": "The router rejected the Post/Get credentials."
+    },
+    "send_failed": {
+      "message": "SMS to {numbers} failed: {error}"
+    },
+    "no_router": {
+      "message": "No Teltonika SMS router is loaded."
+    },
+    "multiple_routers": {
+      "message": "Several routers are configured; choose one with config_entry_id."
+    }
+  },
+  "services": {
+    "send_sms": {
+      "name": "Send SMS",
+      "description": "Send an SMS through the Teltonika router.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "SMS text."
+        },
+        "target": {
+          "name": "Phone numbers",
+          "description": "One number, a list, or 'nr1, nr2'. Empty = default recipients."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Optional first line."
+        },
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Only needed if more than one router is configured."
+        }
+      }
+    }
+  }
+}
