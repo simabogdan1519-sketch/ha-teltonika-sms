@@ -82,13 +82,14 @@ contains the mobile interface, so don't leave it open to everyone.
 
 ## 2. Install
 
-**Home Assistant 2026.11+ (Marketplace):** *Marketplace → Add by link* →
-`https://github.com/simabogdan1519-sketch/ha-teltonika-sms` → *Teltonika RUT SMS* → *Install*.
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=simabogdan1519-sketch&repository=ha-teltonika-sms&category=integration)
 
-**Older versions with HACS:** *HACS → ⋮ → Custom repositories* → the URL above,
-type *Integration* → download.
+Click the button above, then *Install*. Or manually: *Settings → Marketplace →
+Add from link* → `https://github.com/simabogdan1519-sketch/ha-teltonika-sms` →
+*Teltonika RUT SMS* → *Install*.
 
-**Manual:** copy `custom_components/rut240_sms` to `/config/custom_components/`.
+Without the Marketplace (Home Assistant before 2026.11): copy
+`custom_components/rut240_sms` to `/config/custom_components/`.
 
 Restart Home Assistant, then *Settings → Devices & services → Add integration →
 Teltonika RUT SMS*.
@@ -223,7 +224,7 @@ actions:
 ## Removal
 
 Delete the integration in *Settings → Devices & services*, then remove it from
-the Marketplace/HACS (or delete `custom_components/rut240_sms`) and restart. On
+the Marketplace (or delete `custom_components/rut240_sms`) and restart. On
 the router, disable Post/Get and SMS Forwarding To HTTP and delete the API user.
 
 ## License
