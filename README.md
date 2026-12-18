@@ -29,9 +29,8 @@ send SMS from Home Assistant without cloud, GSM SMS alarm notification.
 
 | | |
 |---|---|
-| `notify.sms` (name configurable) | send to one or more numbers with `target:` |
+| `rut240_sms.send_sms` action | send to one or more numbers with `target:` (or to the default recipients); choose the router with `config_entry_id` if you have several |
 | `notify.send_message` on the *SMS* entity | send to the default recipients |
-| `rut240_sms.send_sms` action | like `notify.sms`; choose the router with `config_entry_id` if you have several |
 | event `rut240_sms_received` | fired for every allowed incoming SMS |
 | *SMS received* event entity | the same, usable in the UI automation editor |
 | Router status sensors | optional, see [Router status](#router-status-optional) |
@@ -82,11 +81,13 @@ contains the mobile interface, so don't leave it open to everyone.
 
 ## 2. Install
 
+*Settings → Marketplace* → search for **Teltonika RUT SMS** → *Install*, or use
+the button:
+
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=simabogdan1519-sketch&repository=ha-teltonika-sms&category=integration)
 
-Click the button above, then *Install*. Or manually: *Settings → Marketplace →
-Add from link* → `https://github.com/simabogdan1519-sketch/ha-teltonika-sms` →
-*Teltonika RUT SMS* → *Install*.
+If the search finds nothing yet: *Marketplace → Add from link* →
+`https://github.com/simabogdan1519-sketch/ha-teltonika-sms`.
 
 Without the Marketplace (Home Assistant before 2026.11): copy
 `custom_components/rut240_sms` to `/config/custom_components/`.
@@ -108,7 +109,6 @@ Teltonika RUT SMS*.
 
 | Option | |
 |---|---|
-| Notify service name | `sms` → `notify.sms` |
 | Default recipients | used when no `target` is given and by the notify entity |
 | Allowed senders | incoming SMS from other numbers are ignored; empty = accept all (not recommended) |
 | RutOS API username / password | from 1.3; empty = SMS only. Leave the password empty to keep the stored one |
@@ -121,7 +121,7 @@ password triggers a re-authentication prompt.
 ### Send
 
 ```yaml
-action: notify.sms
+action: rut240_sms.send_sms
 data:
   title: "Alarm"            # optional, becomes the first line
   message: "Door opened at {{ now().strftime('%H:%M') }}"
@@ -130,13 +130,9 @@ data:
     - "+40722345678"
 ```
 
-```yaml
-action: rut240_sms.send_sms
-data:
-  message: "Hello"
-  target: "+40712345678"
-  config_entry_id: 01J...   # only needed with more than one router
-```
+Only with more than one router: add `config_entry_id: <id of the router entry>`.
+To send to the default recipients you can also use `notify.send_message` with
+the *SMS* notify entity.
 
 ### Receive
 
@@ -153,7 +149,7 @@ actions:
   - action: light.turn_on
     target:
       entity_id: light.living_room
-  - action: notify.sms
+  - action: rut240_sms.send_sms
     data:
       target: "{{ trigger.event.data.from }}"
       message: "Lights are on"
@@ -187,10 +183,18 @@ triggers:
     to: "on"
     for: "00:01:00"
 actions:
-  - action: notify.sms
+  - action: rut240_sms.send_sms
     data:
       message: "Fibre is down, running on 4G"
 ```
+
+## Upgrading from 1.1 to 1.2
+
+1.2 removed the legacy `notify.sms` action (keeping it clean required
+private Home Assistant internals). Replace `notify.sms` with
+`rut240_sms.send_sms` in your automations and scripts – `message`, `target` and
+`title` stay the same. A repair in *Settings → Repairs* reminds you after the
+update.
 
 ## Notes and limitations
 
