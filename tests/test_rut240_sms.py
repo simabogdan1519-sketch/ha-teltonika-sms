@@ -21,7 +21,6 @@ DATA = {
     "webhook_id": "test-webhook-id",
 }
 OPTIONS = {
-    "notify_name": "sms",
     "default_recipients": ["+40751898113"],
     "allowed_senders": ["+40751898113"],
 }
@@ -40,7 +39,9 @@ def sent(aioclient_mock):
 async def setup(hass, aioclient_mock, body="OK", status=200, options=OPTIONS):
     aioclient_mock.get(URL, text=body, status=status)
     assert await async_setup_component(hass, "http", {})
-    entry = MockConfigEntry(domain=DOMAIN, data=DATA, options=options, unique_id="x")
+    entry = MockConfigEntry(
+        domain=DOMAIN, data=DATA, options=options, unique_id="x", minor_version=2
+    )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -76,14 +77,13 @@ async def test_flow_invalid_auth_then_ok(hass: HomeAssistant, aioclient_mock):
     assert "/api/webhook/" in result["description_placeholders"]["webhook_url"]
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {"notify_name": "SMS Casa", "default_recipients": ["40751898113"],
+        {"default_recipients": ["40751898113"],
          "allowed_senders": ["0751 898 113"]},
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"]["host"] == "https://192.168.86.165"
     assert result["data"]["webhook_id"]
     assert result["options"] == {
-        "notify_name": "sms_casa",
         "default_recipients": ["+40751898113"],
         "allowed_senders": ["0751898113"],
         "api_username": "",
@@ -102,12 +102,13 @@ async def test_flow_cannot_connect(hass, aioclient_mock):
     assert result["errors"] == {"base": "cannot_connect"}
 
 
-async def test_notify_targets_and_defaults(hass, aioclient_mock):
+async def test_send_sms_targets_and_defaults(hass, aioclient_mock):
     await setup(hass, aioclient_mock)
-    assert hass.services.has_service("notify", "sms")
+    # the legacy notify.<name> service is gone
+    assert not hass.services.has_service("notify", "sms")
 
     await hass.services.async_call(
-        "notify", "sms",
+        DOMAIN, "send_sms",
         {"message": "Ușa \"față\" & co", "target": [40751898113, "0722 111 222", "+40751898113"]},
         blocking=True,
     )
@@ -118,13 +119,13 @@ async def test_notify_targets_and_defaults(hass, aioclient_mock):
 
     aioclient_mock.clear_requests()
     aioclient_mock.get(URL, text="OK")
-    await hass.services.async_call("notify", "sms", {"message": "def", "title": "T"}, blocking=True)
+    await hass.services.async_call(DOMAIN, "send_sms", {"message": "def", "title": "T"}, blocking=True)
     assert sent(aioclient_mock) == [("+40751898113", "T\ndef")]
 
     # comma separated string target
     aioclient_mock.clear_requests()
     aioclient_mock.get(URL, text="OK")
-    await hass.services.async_call("notify", "sms", {"message": "x", "target": "+40711111111, +40722222222"}, blocking=True)
+    await hass.services.async_call(DOMAIN, "send_sms", {"message": "x", "target": "+40711111111, +40722222222"}, blocking=True)
     assert [n for n, _ in sent(aioclient_mock)] == ["+40711111111", "+40722222222"]
 
 
@@ -140,13 +141,13 @@ async def test_notify_entity_and_action(hass, aioclient_mock):
 async def test_send_failure_raises(hass, aioclient_mock):
     await setup(hass, aioclient_mock, body="Error")
     with pytest.raises(HomeAssistantError):
-        await hass.services.async_call("notify", "sms", {"message": "x", "target": "+40711111111"}, blocking=True)
+        await hass.services.async_call(DOMAIN, "send_sms", {"message": "x", "target": "+40711111111"}, blocking=True)
 
 
 async def test_no_recipients(hass, aioclient_mock):
     await setup(hass, aioclient_mock, options={**OPTIONS, "default_recipients": []})
     with pytest.raises(ServiceValidationError):
-        await hass.services.async_call("notify", "sms", {"message": "x"}, blocking=True)
+        await hass.services.async_call(DOMAIN, "send_sms", {"message": "x"}, blocking=True)
 
 
 async def test_webhook_inbound(hass, aioclient_mock, hass_client_no_auth):
@@ -174,24 +175,41 @@ async def test_options_reload_and_unload(hass, aioclient_mock):
     entry = await setup(hass, aioclient_mock)
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"notify_name": "sms2", "default_recipients": ["+40711111111"], "allowed_senders": []}
+        result["flow_id"], {"default_recipients": ["+40711111111"], "allowed_senders": []}
     )
     await hass.async_block_till_done()
-    assert hass.services.has_service("notify", "sms2")
-    assert not hass.services.has_service("notify", "sms")
-
-    await hass.services.async_call("notify", "sms2", {"message": "r"}, blocking=True)
+    await hass.services.async_call(DOMAIN, "send_sms", {"message": "r"}, blocking=True)
     assert sent(aioclient_mock)[-1] == ("+40711111111", "r")
 
-    # reload twice more: service must survive (discovery listener intact)
     for _ in range(2):
         assert await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
-        assert hass.services.has_service("notify", "sms2")
+        assert entry.state is config_entries.ConfigEntryState.LOADED
+    assert len(hass.states.async_all("notify")) == 1
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
-    assert not hass.services.has_service("notify", "sms2")
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(DOMAIN, "send_sms", {"message": "x"}, blocking=True)
+
+
+async def test_migration_removes_legacy_notify_and_raises_issue(hass, aioclient_mock):
+    from homeassistant.helpers import issue_registry as ir
+
+    aioclient_mock.get(URL, text="OK")
+    assert await async_setup_component(hass, "http", {})
+    entry = MockConfigEntry(
+        domain=DOMAIN, data=DATA, unique_id="x", minor_version=1,
+        options={**OPTIONS, "notify_name": "sms"},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.minor_version == 2
+    assert "notify_name" not in entry.options
+    assert entry.options["default_recipients"] == ["+40751898113"]
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"legacy_notify_removed_{entry.entry_id}")
+    assert issue is not None and issue.translation_placeholders == {"service": "notify.sms"}
 
 
 async def test_auth_failure_on_setup_starts_reauth(hass, aioclient_mock):

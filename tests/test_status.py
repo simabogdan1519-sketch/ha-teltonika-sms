@@ -14,7 +14,7 @@ from custom_components.rut240_sms.coordinator import RouterStatus, parse_interfa
 
 BASE = "https://192.168.86.165"
 DATA = {"host": BASE, "username": "ha-sms", "password": "x", "verify_ssl": False, "webhook_id": "wh"}
-OPTS = {"notify_name": "sms", "default_recipients": ["+40751898113"], "allowed_senders": [],
+OPTS = {"default_recipients": ["+40751898113"], "allowed_senders": [],
         "api_username": "ha-api", "api_password": "secret"}
 
 IFACES = [
@@ -92,7 +92,7 @@ def all_enabled():
 
 async def setup(hass, options=OPTS):
     assert await async_setup_component(hass, "http", {})
-    entry = MockConfigEntry(domain=DOMAIN, data=DATA, options=options, unique_id="r")
+    entry = MockConfigEntry(domain=DOMAIN, data=DATA, options=options, unique_id="r", minor_version=2)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -136,7 +136,7 @@ async def test_status_entities(hass: HomeAssistant, router, all_enabled):
     fw = hass.states.get(ent(hass, "firmware"))
     assert fw.state == "off" and fw.attributes["installed_version"] == "RUT2_R_00.07.06.22"
     # SMS still works next to it
-    assert hass.services.has_service("notify", "sms")
+    assert hass.services.has_service(DOMAIN, "send_sms")
 
 
 async def test_failover_to_mobile_and_firmware_update(hass, router):
@@ -186,7 +186,7 @@ async def test_api_login_failure_keeps_sms(hass, router):
     router["login_ok"] = False
     entry = await setup(hass)
     assert entry.state.value == "loaded"
-    assert hass.services.has_service("notify", "sms")
+    assert hass.services.has_service(DOMAIN, "send_sms")
     assert not entry.runtime_data.coordinator.last_update_success
 
 
@@ -202,7 +202,7 @@ async def test_options_api_validation_and_keep_password(hass, router):
     r = await hass.config_entries.options.async_init(entry.entry_id)
     # same user, empty password -> stored password kept
     r = await hass.config_entries.options.async_configure(
-        r["flow_id"], {"notify_name": "sms", "default_recipients": ["+40751898113"],
+        r["flow_id"], {"default_recipients": ["+40751898113"],
                        "allowed_senders": [], "api_username": "ha-api"})
     assert r["type"] == "create_entry" and r["data"]["api_password"] == "secret"
     await hass.async_block_till_done()
@@ -210,7 +210,7 @@ async def test_options_api_validation_and_keep_password(hass, router):
     router["login_ok"] = False
     r = await hass.config_entries.options.async_init(entry.entry_id)
     r = await hass.config_entries.options.async_configure(
-        r["flow_id"], {"notify_name": "sms", "api_username": "ha-api", "api_password": "bad"})
+        r["flow_id"], {"api_username": "ha-api", "api_password": "bad"})
     assert r["errors"] == {"base": "invalid_api_auth"}
 
 
