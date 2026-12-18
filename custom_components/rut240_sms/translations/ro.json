@@ -19,14 +19,12 @@
         "title": "Destinatari și SMS primite",
         "description": "Ca să primești SMS-uri în Home Assistant, pe router activează **SMS Gateway → SMS Forwarding → SMS Forwarding To HTTP**: Method `Get`, URL `{webhook_url}`, Message value name `{text_param}`, Include sender's number ON, Number value name `{sender_param}`. Routerul trebuie să ajungă la Home Assistant în LAN.",
         "data": {
-          "notify_name": "Nume serviciu notify",
           "default_recipients": "Destinatari impliciți",
           "allowed_senders": "Expeditori permiși (SMS primite)",
           "api_username": "Utilizator API RutOS (opțional)",
           "api_password": "Parolă API RutOS"
         },
         "data_description": {
-          "notify_name": "Creează notify.NUME (acceptă target: cu numere de telefon).",
           "default_recipients": "Folosiți când nu dai target și de entitatea notify.",
           "allowed_senders": "SMS-urile de la alte numere sunt ignorate. Gol = acceptă pe oricine (nerecomandat).",
           "api_username": "Activează senzorii de stare (conexiune activă, uptime, trafic 4G, SIM, I/O, firmware). Gol = doar SMS.",
@@ -69,14 +67,12 @@
         "title": "Opțiuni SMS",
         "description": "URL pentru SMS Forwarding To HTTP pe router: `{webhook_url}` (Method Get, Message value name `{text_param}`, Number value name `{sender_param}`).",
         "data": {
-          "notify_name": "Nume serviciu notify",
           "default_recipients": "Destinatari impliciți",
           "allowed_senders": "Expeditori permiși (SMS primite)",
           "api_username": "Utilizator API RutOS (opțional)",
           "api_password": "Parolă API RutOS"
         },
         "data_description": {
-          "notify_name": "Creează notify.NUME (acceptă target: cu numere de telefon).",
           "default_recipients": "Folosiți când nu dai target și de entitatea notify.",
           "allowed_senders": "SMS-urile de la alte numere sunt ignorate. Gol = acceptă pe oricine (nerecomandat).",
           "api_username": "Activează senzorii de stare (conexiune activă, uptime, trafic 4G, SIM, I/O, firmware). Gol = doar SMS.",
@@ -229,6 +225,12 @@
           "description": "Necesar doar dacă ai mai multe routere."
         }
       }
+    }
+  },
+  "issues": {
+    "legacy_notify_removed": {
+      "title": "Acțiunea {service} a fost eliminată",
+      "description": "Teltonika RUT SMS 1.2 nu mai creează acțiunea notify veche `{service}`. Schimbă automatizările și scripturile să folosească `rut240_sms.send_sms` cu aceleași câmpuri `message`, `target` și `title` (sau `notify.send_message` pe entitatea SMS pentru destinatarii impliciți), apoi închide acest mesaj."
     }
   }
 }
