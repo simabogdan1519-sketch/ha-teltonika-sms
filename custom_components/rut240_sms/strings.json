@@ -19,14 +19,12 @@
         "title": "Recipients and incoming SMS",
         "description": "To receive SMS in Home Assistant, on the router enable **SMS Gateway → SMS Forwarding → SMS Forwarding To HTTP**: Method `Get`, URL `{webhook_url}`, Message value name `{text_param}`, Include sender's number ON, Number value name `{sender_param}`. The router must call Home Assistant on the LAN.",
         "data": {
-          "notify_name": "Notify service name",
           "default_recipients": "Default recipients",
           "allowed_senders": "Allowed senders (incoming SMS)",
           "api_username": "RutOS API username (optional)",
           "api_password": "RutOS API password"
         },
         "data_description": {
-          "notify_name": "Creates notify.NAME (supports target: with phone numbers).",
           "default_recipients": "Used when no target is given and by the notify entity.",
           "allowed_senders": "SMS from other numbers are ignored. Empty = accept everyone (not recommended).",
           "api_username": "Enables status entities (active connection, uptime, mobile data, SIM, I/O, firmware). Empty = SMS only.",
@@ -69,14 +67,12 @@
         "title": "SMS options",
         "description": "Router SMS Forwarding To HTTP URL: `{webhook_url}` (Method Get, Message value name `{text_param}`, Number value name `{sender_param}`).",
         "data": {
-          "notify_name": "Notify service name",
           "default_recipients": "Default recipients",
           "allowed_senders": "Allowed senders (incoming SMS)",
           "api_username": "RutOS API username (optional)",
           "api_password": "RutOS API password"
         },
         "data_description": {
-          "notify_name": "Creates notify.NAME (supports target: with phone numbers).",
           "default_recipients": "Used when no target is given and by the notify entity.",
           "allowed_senders": "SMS from other numbers are ignored. Empty = accept everyone (not recommended).",
           "api_username": "Enables status entities (active connection, uptime, mobile data, SIM, I/O, firmware). Empty = SMS only.",
@@ -229,6 +225,12 @@
           "description": "Only needed if more than one router is configured."
         }
       }
+    }
+  },
+  "issues": {
+    "legacy_notify_removed": {
+      "title": "The {service} action was removed",
+      "description": "Teltonika RUT SMS 1.2 no longer creates the legacy `{service}` notify action. Change your automations and scripts to use `rut240_sms.send_sms` with the same `message`, `target` and `title` fields (or `notify.send_message` on the SMS entity to send to the default recipients), then dismiss this message."
     }
   }
 }

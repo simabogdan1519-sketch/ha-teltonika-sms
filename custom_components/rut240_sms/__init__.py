@@ -13,7 +13,6 @@ from homeassistant.components import webhook
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import (
     CONF_HOST,
-    CONF_NAME,
     CONF_PASSWORD,
     CONF_USERNAME,
     CONF_VERIFY_SSL,
@@ -26,7 +25,7 @@ from homeassistant.exceptions import (
     HomeAssistantError,
     ServiceValidationError,
 )
-from homeassistant.helpers import config_validation as cv, discovery
+from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
@@ -52,9 +51,7 @@ from .const import (
     ATTR_TEXT,
     CONF_ALLOWED_SENDERS,
     CONF_DEFAULT_RECIPIENTS,
-    CONF_NOTIFY_NAME,
     CONF_WEBHOOK_ID,
-    DEFAULT_NOTIFY_NAME,
     DOMAIN,
     EVENT_SMS_RECEIVED,
     INBOUND_SENDER_PARAM,
@@ -75,8 +72,7 @@ PLATFORMS: list[Platform] = [
 ]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-DATA_HASS_CONFIG = f"{DOMAIN}_hass_config"
-DATA_LEGACY_SERVICES = f"{DOMAIN}_legacy_services"
+LEGACY_CONF_NOTIFY_NAME = "notify_name"  # removed in 1.2 (legacy notify service)
 
 SEND_SMS_SCHEMA = vol.Schema(
     {
@@ -135,7 +131,6 @@ type Rut240ConfigEntry = ConfigEntry[Rut240RuntimeData]
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the integration-wide action."""
-    hass.data[DATA_HASS_CONFIG] = config
 
     async def _async_send_sms(call: ServiceCall) -> None:
         entries: list[Rut240ConfigEntry] = [
@@ -210,21 +205,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: Rut240ConfigEntry) -> bo
     _async_register_webhook(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
-    # Legacy notify service (notify.<name>) — the only notify flavour that
-    # supports `target:`. Loaded via discovery so it lives with the entry.
-    hass.async_create_task(
-        discovery.async_load_platform(
-            hass,
-            Platform.NOTIFY,
-            DOMAIN,
-            {
-                CONF_NAME: entry.options.get(CONF_NOTIFY_NAME, DEFAULT_NOTIFY_NAME),
-                ATTR_ENTRY_ID: entry.entry_id,
-            },
-            hass.data[DATA_HASS_CONFIG],
-        )
-    )
-
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
 
@@ -232,28 +212,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: Rut240ConfigEntry) -> bo
 async def async_unload_entry(hass: HomeAssistant, entry: Rut240ConfigEntry) -> bool:
     """Unload one router."""
     webhook.async_unregister(hass, entry.data[CONF_WEBHOOK_ID])
-    await _async_remove_legacy_notify(hass, entry.entry_id)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
-async def _async_remove_legacy_notify(hass: HomeAssistant, entry_id: str) -> None:
-    """Remove only OUR notify.<name> service.
-
-    notify.async_reset_platform() would also kill the global notify discovery
-    listener (breaking reloads and other integrations), so it is not used.
-    """
-    service = hass.data.get(DATA_LEGACY_SERVICES, {}).pop(entry_id, None)
-    if service is None:
-        return
-    await service.async_unregister_services()
-    try:  # keep notify's internal registry tidy (private API, best effort)
-        from homeassistant.components.notify.legacy import NOTIFY_SERVICES
-
-        services = hass.data.get(NOTIFY_SERVICES, {}).get(DOMAIN, [])
-        if service in services:
-            services.remove(service)
-    except ImportError:  # pragma: no cover
-        pass
+async def async_migrate_entry(hass: HomeAssistant, entry: Rut240ConfigEntry) -> bool:
+    """1.1 -> 1.2: the legacy notify.<name> service was removed."""
+    if entry.version > 1:
+        return False
+    if entry.minor_version < 2:
+        options = dict(entry.options)
+        if (name := options.pop(LEGACY_CONF_NOTIFY_NAME, None)) is not None:
+            ir.async_create_issue(
+                hass,
+                DOMAIN,
+                f"legacy_notify_removed_{entry.entry_id}",
+                is_fixable=False,
+                is_persistent=True,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="legacy_notify_removed",
+                translation_placeholders={"service": f"notify.{name}"},
+            )
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=2)
+    return True
 
 
 async def _async_update_listener(hass: HomeAssistant, entry: Rut240ConfigEntry) -> None:

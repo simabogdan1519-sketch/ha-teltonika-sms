@@ -38,9 +38,7 @@ from .const import (
     CONF_API_USERNAME,
     CONF_ALLOWED_SENDERS,
     CONF_DEFAULT_RECIPIENTS,
-    CONF_NOTIFY_NAME,
     CONF_WEBHOOK_ID,
-    DEFAULT_NOTIFY_NAME,
     DOMAIN,
     INBOUND_SENDER_PARAM,
     INBOUND_TEXT_PARAM,
@@ -105,6 +103,7 @@ class Rut240ConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     @staticmethod
     @callback
@@ -238,10 +237,6 @@ class Rut240ConfigFlow(ConfigFlow, domain=DOMAIN):
 def _options_schema(current: Mapping[str, Any]) -> vol.Schema:
     return vol.Schema(
         {
-            vol.Required(
-                CONF_NOTIFY_NAME,
-                default=current.get(CONF_NOTIFY_NAME, DEFAULT_NOTIFY_NAME),
-            ): str,
             vol.Optional(
                 CONF_DEFAULT_RECIPIENTS,
                 default=current.get(CONF_DEFAULT_RECIPIENTS, []),
@@ -270,7 +265,6 @@ def _clean_options(
     return {
         CONF_API_USERNAME: api_user,
         CONF_API_PASSWORD: api_pass if api_user else "",
-        CONF_NOTIFY_NAME: slugify(user_input.get(CONF_NOTIFY_NAME) or DEFAULT_NOTIFY_NAME),
         CONF_DEFAULT_RECIPIENTS: normalize_numbers(
             user_input.get(CONF_DEFAULT_RECIPIENTS)
         ),
@@ -279,7 +273,7 @@ def _clean_options(
 
 
 class Rut240OptionsFlow(OptionsFlow):
-    """Recipients, allowed senders, service name."""
+    """Recipients, allowed senders, optional API user."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None

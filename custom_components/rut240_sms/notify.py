@@ -1,54 +1,16 @@
-"""Notify for Teltonika RUT SMS.
+"""Notify entity: notify.send_message sends to the default recipients.
 
-* notify.NAME  (legacy service, supports `target:` with phone numbers)
-* notify.send_message on the "SMS" entity (sends to the default recipients)
+Use the rut240_sms.send_sms action to send to specific numbers (target).
 """
 
 from __future__ import annotations
 
-from typing import Any
-
-from homeassistant.components.notify import (
-    ATTR_TARGET,
-    ATTR_TITLE,
-    BaseNotificationService,
-    NotifyEntity,
-)
+from homeassistant.components.notify import NotifyEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
 
 from . import Rut240ConfigEntry
-from .const import ATTR_ENTRY_ID, DOMAIN
 from .entity import Rut240Entity
-
-
-async def async_get_service(
-    hass: HomeAssistant,
-    config: ConfigType,
-    discovery_info: DiscoveryInfoType | None = None,
-) -> BaseNotificationService | None:
-    """Legacy notify service, only created through discovery from a config entry."""
-    if discovery_info is None:
-        return None
-    entry = hass.config_entries.async_get_entry(discovery_info[ATTR_ENTRY_ID])
-    if entry is None or entry.domain != DOMAIN:
-        return None
-    service = Rut240NotificationService(entry)
-    hass.data.setdefault(f"{DOMAIN}_legacy_services", {})[entry.entry_id] = service
-    return service
-
-
-class Rut240NotificationService(BaseNotificationService):
-    """notify.NAME with targets = phone numbers."""
-
-    def __init__(self, entry: Rut240ConfigEntry) -> None:
-        self._entry = entry
-
-    async def async_send_message(self, message: str = "", **kwargs: Any) -> None:
-        await self._entry.runtime_data.async_send(
-            message, kwargs.get(ATTR_TARGET), kwargs.get(ATTR_TITLE)
-        )
 
 
 async def async_setup_entry(

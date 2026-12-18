@@ -7,11 +7,9 @@ from typing import Final
 DOMAIN: Final = "rut240_sms"
 
 CONF_WEBHOOK_ID: Final = "webhook_id"
-CONF_NOTIFY_NAME: Final = "notify_name"
 CONF_DEFAULT_RECIPIENTS: Final = "default_recipients"
 CONF_ALLOWED_SENDERS: Final = "allowed_senders"
 
-DEFAULT_NOTIFY_NAME: Final = "sms"
 DEFAULT_TIMEOUT: Final = 20
 
 # Router side (RutOS: Services > Mobile Utilities > SMS Gateway)
