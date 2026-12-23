@@ -109,8 +109,12 @@ Teltonika RUT SMS*.
 
 | Option | |
 |---|---|
-| Default recipients | used when no `target` is given and by the notify entity |
-| Allowed senders | incoming SMS from other numbers are ignored; empty = accept all (not recommended) |
+| Default recipients | one per field, with an optional name: `Mama: +40712345678`. Used when no `target` is given and by the notify entity |
+| Allowed senders | one per field, optional name; incoming SMS from other numbers are ignored; empty = accept all (not recommended) |
+
+Names make automations readable: `target: [Mama, Bogdan]` sends to the
+numbers behind those names, and incoming SMS carry the sender's name in
+`from_name`.
 | RutOS API username / password | from 1.3; empty = SMS only. Leave the password empty to keep the stored one |
 
 Host and credentials can be changed with *Reconfigure*; a wrong Post/Get
@@ -125,8 +129,8 @@ action: rut240_sms.send_sms
 data:
   title: "Alarm"            # optional, becomes the first line
   message: "Door opened at {{ now().strftime('%H:%M') }}"
-  target:                   # list, single number or "nr1, nr2"; omit = default recipients
-    - "+40712345678"
+  target:                   # numbers or contact names; omit = default recipients
+    - Mama
     - "+40722345678"
 ```
 
@@ -136,7 +140,7 @@ the *SMS* notify entity.
 
 ### Receive
 
-Event data: `from` (normalised number), `text` (as received),
+Event data: `from` (normalised number), `from_name` (contact name or empty), `text` (as received),
 `command` (lower-case, single spaces – easy to match), `entry_id`.
 
 ```yaml
@@ -167,6 +171,8 @@ unavailable – SMS keeps working.
 | Internet on backup (4G) | on when traffic goes over the mobile connection |
 | Wired WAN, Mobile connection | connectivity |
 | CPU load, RAM usage | % (CPU = the value shown in the WebUI) |
+| Signal bars | 0–4 like on a phone (from RSRP on 4G, RSSI otherwise) |
+| Signal RSSI / RSRP (RSRQ / SINR disabled by default) | dBm / dB, diagnostic |
 | Mobile data today / this month | from the router's data-usage counters |
 | Mobile state, Mobile network type, SIM state | diagnostic |
 | Last boot, Flash usage | diagnostic |
