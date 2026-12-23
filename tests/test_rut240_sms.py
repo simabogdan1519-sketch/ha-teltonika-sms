@@ -221,3 +221,35 @@ async def test_auth_failure_on_setup_starts_reauth(hass, aioclient_mock):
     assert entry.state is config_entries.ConfigEntryState.SETUP_ERROR
     flows = hass.config_entries.flow.async_progress()
     assert any(f["context"]["source"] == "reauth" for f in flows)
+
+
+async def test_contact_names(hass, aioclient_mock, hass_client_no_auth):
+    """Recipients/senders can carry a name; names work as target and in events."""
+    opts = {
+        "default_recipients": ["Bogdan: +40751898113", "Mama: 0712 345 678"],
+        "allowed_senders": ["Bogdan = 0040751898113"],
+    }
+    entry = await setup(hass, aioclient_mock, options=opts)
+
+    await hass.services.async_call(
+        DOMAIN, "send_sms", {"message": "hi", "target": ["mama", "BOGDAN", "+40722000000"]}, blocking=True
+    )
+    assert [n for n, _ in sent(aioclient_mock)] == ["0712345678", "+40751898113", "+40722000000"]
+
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(DOMAIN, "send_sms", {"message": "x", "target": "Tata"}, blocking=True)
+
+    events = async_capture_events(hass, "rut240_sms_received")
+    client = await hass_client_no_auth()
+    await client.get("/api/webhook/test-webhook-id", params={"text": "status", "sender": "0751898113"})
+    await hass.async_block_till_done()
+    assert events[0].data["from_name"] == "Bogdan"
+    ev = hass.states.async_all("event")[0]
+    assert ev.attributes["from_name"] == "Bogdan"
+
+    # options flow keeps the names, normalised
+    r = await hass.config_entries.options.async_init(entry.entry_id)
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {"default_recipients": ["tata:0733 000 000", "+40711111111"], "allowed_senders": []}
+    )
+    assert r["data"]["default_recipients"] == ["tata: 0733000000", "+40711111111"]

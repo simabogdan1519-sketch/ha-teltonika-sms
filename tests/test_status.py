@@ -37,6 +37,7 @@ def payloads(state):
                                        "conntype": "4G (LTE)", "oper": "DIGI RO", "simstate": "Inserted",
                                        "netstate": "Registered, home"}],
         "/api/sim_cards/status": [{"modem": "1-1", "sim": "1"}],
+        "/api/modems/status": [{"id": "1-1", "signal": -67, "rsrp": "-95", "rsrq": -11, "sinr": 8}],
         "/api/system/device/usage/status": {"uptime_seconds": 8252, "memory": {"ram_percentage": 80.16,
                                             "flash_percentage": 10.32}, "loadavg": 0.39,
                                             "load": {"min1": 0.69}},
@@ -130,6 +131,10 @@ async def test_status_entities(hass: HomeAssistant, router, all_enabled):
     assert hass.states.get(ent(hass, "mobile_data_today")).state not in ("unknown", "unavailable")
     assert float(hass.states.get(ent(hass, "ram_usage")).state) == pytest.approx(80.16)
     assert float(hass.states.get(ent(hass, "cpu_load")).state) == pytest.approx(39.0)
+    assert hass.states.get(ent(hass, "signal_bars")).state == "2"
+    assert hass.states.get(ent(hass, "signal_rssi")).state == "-67"
+    assert hass.states.get(ent(hass, "signal_rsrp")).state == "-95"
+    assert float(hass.states.get(ent(hass, "signal_sinr")).state) == 8
     assert float(hass.states.get(ent(hass, "flash_usage")).state) == pytest.approx(10.32)
     assert hass.states.get(ent(hass, "last_boot")).state not in ("unknown", "unavailable")
     assert hass.states.get(ent(hass, "io_din1")).state == "off"
@@ -226,3 +231,13 @@ async def test_io_disabled_by_default_and_diagnostics(hass, router):
     assert "secret" not in flat and "ha-api" not in flat and "+40751898113" not in flat
     assert diag["status"]["active_connection"] == "wired"
     assert diag["status"]["wan_ip"] == "**REDACTED**"
+
+
+def test_signal_bars_thresholds():
+    from custom_components.rut240_sms.coordinator import signal_bars
+
+    assert signal_bars(-75, None) == 4
+    assert signal_bars(-85, None) == 3
+    assert signal_bars(-112, None) == 0
+    assert signal_bars(None, -70) == 3   # no RSRP (2G/3G): RSSI
+    assert signal_bars(None, None) is None
