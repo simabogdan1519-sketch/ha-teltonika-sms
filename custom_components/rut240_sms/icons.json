@@ -29,6 +29,28 @@
       "mobile_data_month": {
         "default": "mdi:swap-vertical"
       },
+      "signal_bars": {
+        "default": "mdi:signal-cellular-outline",
+        "state": {
+          "0": "mdi:signal-cellular-outline",
+          "1": "mdi:signal-cellular-1",
+          "2": "mdi:signal-cellular-2",
+          "3": "mdi:signal-cellular-3",
+          "4": "mdi:signal-cellular-3"
+        }
+      },
+      "signal_rssi": {
+        "default": "mdi:signal"
+      },
+      "signal_rsrp": {
+        "default": "mdi:signal"
+      },
+      "signal_rsrq": {
+        "default": "mdi:signal"
+      },
+      "signal_sinr": {
+        "default": "mdi:signal"
+      },
       "mobile_state": {
         "default": "mdi:signal-4g"
       },

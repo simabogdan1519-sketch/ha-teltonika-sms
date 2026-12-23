@@ -20,6 +20,7 @@ _LOGGER = logging.getLogger(__name__)
 EP_USAGE = "/api/system/device/usage/status"
 EP_IFACES = "/api/interfaces/status"
 EP_MODEMS = "/api/modems/status_basic"
+EP_MODEM_SIGNAL = "/api/modems/status"
 EP_IO = "/api/io/status"
 EP_FW_UPDATE = "/api/firmware/device/updates/status"
 EP_DEVICE = "/api/system/device/status"
@@ -57,6 +58,11 @@ class RouterStatus:
     network_state: str | None = None
     data_today: int | None = None
     data_month: int | None = None
+    signal_rssi: int | None = None
+    signal_rsrp: int | None = None
+    signal_rsrq: float | None = None
+    signal_sinr: float | None = None
+    signal_bars: int | None = None
     io: dict[str, dict[str, Any]] = field(default_factory=dict)
     firmware: str | None = None
     firmware_latest: str | None = None
@@ -99,6 +105,44 @@ def _sum_usage(points: Any) -> int | None:
     return total
 
 
+def _num(value: Any) -> float | None:
+    try:
+        return float(str(value).split()[0])
+    except (TypeError, ValueError, IndexError):
+        return None
+
+
+def signal_bars(rsrp: float | None, rssi: float | None) -> int | None:
+    """0-4 bars like a phone. LTE uses RSRP, otherwise RSSI (Teltonika thresholds)."""
+    if rsrp is not None and rsrp < 0:
+        steps = (-80, -90, -100, -110)
+        value = rsrp
+    elif rssi is not None and rssi < 0:
+        steps = (-65, -75, -85, -95)
+        value = rssi
+    else:
+        return None
+    return sum(value >= step for step in steps)
+
+
+def parse_signal(status: "RouterStatus", modem: dict[str, Any]) -> None:
+    """Fields of /api/modems/status (first modem); names differ a bit by firmware."""
+    def pick(*keys: str, zero_ok: bool = False) -> float | None:
+        for key in keys:
+            value = _num(modem.get(key))
+            if value is not None and (zero_ok or value != 0):  # 0 dBm = no reading
+                return value
+        return None
+
+    rssi = pick("signal", "rssi")
+    rsrp = pick("rsrp")
+    status.signal_rssi = int(rssi) if rssi is not None else None
+    status.signal_rsrp = int(rsrp) if rsrp is not None else None
+    status.signal_rsrq = pick("rsrq", zero_ok=True)
+    status.signal_sinr = pick("sinr", zero_ok=True)
+    status.signal_bars = signal_bars(rsrp, rssi)
+
+
 def parse_interfaces(status: RouterStatus, ifaces: list[dict[str, Any]]) -> None:
     """Active connection = up interface with a default route and lowest metric."""
     routed = [i for i in ifaces if i.get("up") and _has_default_route(i)]
@@ -137,6 +181,7 @@ class Rut240Coordinator(DataUpdateCoordinator[RouterStatus]):
         self._static: dict[str, Any] | None = None
         self._usage_paths: tuple[str, str] | None = None
         self._last_boot: datetime | None = None
+        self.modem_keys: list[str] = []  # for diagnostics
 
     async def _async_load_static(self) -> None:
         data = await self.client.async_bulk([EP_DEVICE, EP_MODEMS, EP_SIMS])
@@ -164,7 +209,7 @@ class Rut240Coordinator(DataUpdateCoordinator[RouterStatus]):
         try:
             if self._static is None:
                 await self._async_load_static()
-            paths = [EP_USAGE, EP_IFACES, EP_MODEMS, EP_IO, EP_FW_UPDATE]
+            paths = [EP_USAGE, EP_IFACES, EP_MODEMS, EP_MODEM_SIGNAL, EP_IO, EP_FW_UPDATE]
             if self._usage_paths:
                 paths.extend(self._usage_paths)
             data = await self.client.async_bulk(paths)
@@ -206,6 +251,11 @@ class Rut240Coordinator(DataUpdateCoordinator[RouterStatus]):
             st.operator = m.get("oper") or m.get("provider")
             st.sim_state = m.get("simstate") or m.get("pinstate")
             st.network_state = m.get("netstate")
+
+        full = data.get(EP_MODEM_SIGNAL)
+        if isinstance(full, list) and full and isinstance(full[0], dict):
+            self.modem_keys = sorted(full[0])
+            parse_signal(st, full[0])
 
         for item in data.get(EP_IO) or []:
             if isinstance(item, dict) and item.get("id"):

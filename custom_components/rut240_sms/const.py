@@ -21,6 +21,7 @@ EVENT_SMS_RECEIVED: Final = f"{DOMAIN}_received"
 SIGNAL_SMS_RECEIVED: Final = f"{DOMAIN}_received_{{entry_id}}"
 
 ATTR_FROM: Final = "from"
+ATTR_FROM_NAME: Final = "from_name"
 ATTR_TEXT: Final = "text"
 ATTR_COMMAND: Final = "command"
 ATTR_ENTRY_ID: Final = "entry_id"

@@ -8,7 +8,7 @@ send_sms:
           multiline: true
     target:
       required: false
-      example: '["+40751234567", "+40722123456"]'
+      example: '["Mama", "+40722123456"]'
       selector:
         object:
     title:

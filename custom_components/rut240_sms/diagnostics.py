@@ -48,4 +48,5 @@ async def async_get_config_entry_diagnostics(
         "status_enabled": coordinator is not None,
         "last_update_success": coordinator.last_update_success if coordinator else None,
         "status": async_redact_data(status, TO_REDACT) if status else None,
+        "modem_status_fields": coordinator.modem_keys if coordinator else None,
     }

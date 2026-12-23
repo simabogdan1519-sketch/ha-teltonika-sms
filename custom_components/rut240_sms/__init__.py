@@ -35,9 +35,11 @@ from .api import (
     Rut240Client,
     Rut240ConnectionError,
     Rut240Error,
+    Contacts,
+    UnknownRecipient,
     is_allowed,
     normalize_number,
-    normalize_numbers,
+    resolve_targets,
 )
 from .coordinator import Rut240Coordinator
 from .rest import Rut240RestClient
@@ -48,6 +50,7 @@ from .const import (
     ATTR_CONFIG_ENTRY_ID,
     ATTR_ENTRY_ID,
     ATTR_FROM,
+    ATTR_FROM_NAME,
     ATTR_TEXT,
     CONF_ALLOWED_SENDERS,
     CONF_DEFAULT_RECIPIENTS,
@@ -90,14 +93,23 @@ class Rut240RuntimeData:
 
     client: Rut240Client
     coordinator: Rut240Coordinator | None = None
-    default_recipients: list[str] = field(default_factory=list)
-    allowed_senders: list[str] = field(default_factory=list)
+    default_recipients: Contacts = field(default_factory=lambda: Contacts([]))
+    allowed_senders: Contacts = field(default_factory=lambda: Contacts([]))
 
     async def async_send(
         self, message: str, targets: Any = None, title: str | None = None
     ) -> None:
         """Send to targets (or defaults). Raises HomeAssistantError on failure."""
-        numbers = normalize_numbers(targets) or list(self.default_recipients)
+        try:
+            numbers = resolve_targets(
+                targets, self.default_recipients, self.allowed_senders
+            ) or self.default_recipients.numbers
+        except UnknownRecipient as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="unknown_recipient",
+                translation_placeholders={"name": str(err)},
+            ) from err
         if not numbers:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="no_recipients"
@@ -198,8 +210,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: Rut240ConfigEntry) -> bo
     entry.runtime_data = Rut240RuntimeData(
         client=client,
         coordinator=coordinator,
-        default_recipients=normalize_numbers(entry.options.get(CONF_DEFAULT_RECIPIENTS)),
-        allowed_senders=normalize_numbers(entry.options.get(CONF_ALLOWED_SENDERS)),
+        default_recipients=Contacts(entry.options.get(CONF_DEFAULT_RECIPIENTS)),
+        allowed_senders=Contacts(entry.options.get(CONF_ALLOWED_SENDERS)),
     )
 
     _async_register_webhook(hass, entry)
@@ -268,14 +280,20 @@ def _async_register_webhook(hass: HomeAssistant, entry: Rut240ConfigEntry) -> No
             return web.Response(status=200)
 
         runtime = entry.runtime_data
-        if runtime.allowed_senders and not (
-            sender and is_allowed(sender, runtime.allowed_senders)
+        if runtime.allowed_senders.numbers and not (
+            sender and is_allowed(sender, runtime.allowed_senders.numbers)
         ):
             _LOGGER.info("SMS from %s ignored (not in allowed senders)", sender or "?")
             return web.Response(status=200)
 
         data = {
             ATTR_FROM: sender,
+            ATTR_FROM_NAME: (
+                runtime.allowed_senders.name_for(sender)
+                or runtime.default_recipients.name_for(sender)
+            )
+            if sender
+            else None,
             ATTR_TEXT: text,
             ATTR_COMMAND: " ".join(text.lower().split()),
             ATTR_ENTRY_ID: entry.entry_id,

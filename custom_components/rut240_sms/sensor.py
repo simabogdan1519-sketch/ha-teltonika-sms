@@ -12,7 +12,14 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfInformation, UnitOfTime
+from homeassistant.const import (
+    PERCENTAGE,
+    SIGNAL_STRENGTH_DECIBELS,
+    SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+    EntityCategory,
+    UnitOfInformation,
+    UnitOfTime,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -83,6 +90,43 @@ SENSORS: tuple[Rut240SensorDescription, ...] = (
         suggested_display_precision=2,
         state_class=SensorStateClass.TOTAL_INCREASING,
         value_fn=lambda s: s.data_month,
+    ),
+    Rut240SensorDescription(
+        key="signal_bars",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda s: s.signal_bars,
+    ),
+    Rut240SensorDescription(
+        key="signal_rssi",
+        device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+        native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda s: s.signal_rssi,
+    ),
+    Rut240SensorDescription(
+        key="signal_rsrp",
+        device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+        native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda s: s.signal_rsrp,
+    ),
+    Rut240SensorDescription(
+        key="signal_rsrq",
+        native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda s: s.signal_rsrq,
+    ),
+    Rut240SensorDescription(
+        key="signal_sinr",
+        native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda s: s.signal_sinr,
     ),
     Rut240SensorDescription(
         key="mobile_state",

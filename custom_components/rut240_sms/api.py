@@ -86,6 +86,76 @@ def normalize_numbers(raw: Any) -> list[str]:
     return out
 
 
+_CONTACT = re.compile(r"^\s*(?P<name>[^:=]*[^\W\d_][^:=]*?)\s*[:=]\s*(?P<number>.*\d.*)$")
+
+
+class UnknownRecipient(ValueError):
+    """A target is neither a phone number nor a known contact name."""
+
+
+def parse_contact(text: Any) -> tuple[str | None, str]:
+    """'Mama: +40712…' -> ('Mama', '+40712…'); '0712…' -> (None, '0712…')."""
+    raw = str(text).strip()
+    if match := _CONTACT.match(raw):
+        return match.group("name").strip(), normalize_number(match.group("number"))
+    return None, normalize_number(raw)
+
+
+def normalize_contacts(raw: Any) -> list[str]:
+    """Clean up option entries, keeping optional names: ['Mama: +40712…', '+40722…']."""
+    out: list[str] = []
+    seen: list[str] = []
+    for part in split_numbers(raw):
+        name, number = parse_contact(part)
+        if not number or number in seen:
+            continue
+        seen.append(number)
+        out.append(f"{name}: {number}" if name else number)
+    return out
+
+
+class Contacts:
+    """Numbers with optional names, as stored in the options."""
+
+    def __init__(self, entries: Any) -> None:
+        self.entries: list[tuple[str | None, str]] = [
+            parse_contact(item) for item in normalize_contacts(entries)
+        ]
+
+    @property
+    def numbers(self) -> list[str]:
+        return [number for _, number in self.entries]
+
+    def number_for(self, name: str) -> str | None:
+        key = name.strip().casefold()
+        for contact_name, number in self.entries:
+            if contact_name and contact_name.casefold() == key:
+                return number
+        return None
+
+    def name_for(self, number: str) -> str | None:
+        for contact_name, contact_number in self.entries:
+            if contact_name and numbers_match(number, contact_number):
+                return contact_name
+        return None
+
+
+def resolve_targets(raw: Any, *books: Contacts) -> list[str]:
+    """Targets may be numbers, contact names or 'Name: number'. Raises UnknownRecipient."""
+    out: list[str] = []
+    for part in split_numbers(raw):
+        number = None
+        if not any(ch.isdigit() for ch in part):
+            number = next((n for b in books if (n := b.number_for(part))), None)
+            if number is None:
+                raise UnknownRecipient(part)
+        else:
+            number = parse_contact(part)[1]
+        if number and number not in out:
+            out.append(number)
+    return out
+
+
 def numbers_match(first: str, second: str) -> bool:
     """Compare numbers ignoring format ('+40751…' == '0751…' == '0040751…')."""
     a = _NON_DIGIT.sub("", str(first)).lstrip("0")

@@ -30,7 +30,7 @@ from .api import (
     Rut240Client,
     Rut240ConnectionError,
     build_base_url,
-    normalize_numbers,
+    normalize_contacts,
 )
 from .rest import Rut240RestClient
 from .const import (
@@ -44,7 +44,8 @@ from .const import (
     INBOUND_TEXT_PARAM,
 )
 
-_PHONES = TextSelector(TextSelectorConfig(type=TextSelectorType.TEL, multiple=True))
+# Text (not tel) so an optional name can be typed: "Mama: +40712345678"
+_PHONES = TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT, multiple=True))
 _PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
@@ -265,10 +266,10 @@ def _clean_options(
     return {
         CONF_API_USERNAME: api_user,
         CONF_API_PASSWORD: api_pass if api_user else "",
-        CONF_DEFAULT_RECIPIENTS: normalize_numbers(
+        CONF_DEFAULT_RECIPIENTS: normalize_contacts(
             user_input.get(CONF_DEFAULT_RECIPIENTS)
         ),
-        CONF_ALLOWED_SENDERS: normalize_numbers(user_input.get(CONF_ALLOWED_SENDERS)),
+        CONF_ALLOWED_SENDERS: normalize_contacts(user_input.get(CONF_ALLOWED_SENDERS)),
     }
 
 
