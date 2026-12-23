@@ -218,7 +218,7 @@
       "message": "Nu am putut schimba {id}: {error}"
     },
     "unknown_recipient": {
-      "message": "Destinatar necunoscut '{name}': folosește un număr de telefon sau un nume din Destinatari impliciți / Expeditori permiși."
+      "message": "Destinatar necunoscut {name}: folosește un număr de telefon sau un nume din Destinatari impliciți / Expeditori permiși."
     }
   },
   "services": {
