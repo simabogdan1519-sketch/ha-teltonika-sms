@@ -25,8 +25,8 @@
           "api_password": "Parolă API RutOS"
         },
         "data_description": {
-          "default_recipients": "Folosiți când nu dai target și de entitatea notify.",
-          "allowed_senders": "SMS-urile de la alte numere sunt ignorate. Gol = acceptă pe oricine (nerecomandat).",
+          "default_recipients": "Câte unul pe câmp. Nume opțional: `Mama: +40712345678`. Folosiți când nu dai target și de entitatea notify.",
+          "allowed_senders": "Câte unul pe câmp, nume opțional (`Mama: +40712345678`). SMS-urile de la alte numere sunt ignorate. Gol = acceptă pe oricine (nerecomandat).",
           "api_username": "Activează senzorii de stare (conexiune activă, uptime, trafic 4G, SIM, I/O, firmware). Gol = doar SMS.",
           "api_password": "Lasă gol ca să păstrezi parola salvată."
         }
@@ -73,8 +73,8 @@
           "api_password": "Parolă API RutOS"
         },
         "data_description": {
-          "default_recipients": "Folosiți când nu dai target și de entitatea notify.",
-          "allowed_senders": "SMS-urile de la alte numere sunt ignorate. Gol = acceptă pe oricine (nerecomandat).",
+          "default_recipients": "Câte unul pe câmp. Nume opțional: `Mama: +40712345678`. Folosiți când nu dai target și de entitatea notify.",
+          "allowed_senders": "Câte unul pe câmp, nume opțional (`Mama: +40712345678`). SMS-urile de la alte numere sunt ignorate. Gol = acceptă pe oricine (nerecomandat).",
           "api_username": "Activează senzorii de stare (conexiune activă, uptime, trafic 4G, SIM, I/O, firmware). Gol = doar SMS.",
           "api_password": "Lasă gol ca să păstrezi parola salvată."
         }
@@ -129,6 +129,21 @@
       },
       "mobile_data_month": {
         "name": "Date mobile luna aceasta"
+      },
+      "signal_bars": {
+        "name": "Semnal (liniuțe)"
+      },
+      "signal_rssi": {
+        "name": "Semnal RSSI"
+      },
+      "signal_rsrp": {
+        "name": "Semnal RSRP"
+      },
+      "signal_rsrq": {
+        "name": "Semnal RSRQ"
+      },
+      "signal_sinr": {
+        "name": "Semnal SINR"
       },
       "mobile_state": {
         "name": "Stare mobil"
@@ -201,6 +216,9 @@
     },
     "io_failed": {
       "message": "Nu am putut schimba {id}: {error}"
+    },
+    "unknown_recipient": {
+      "message": "Destinatar necunoscut '{name}': folosește un număr de telefon sau un nume din Destinatari impliciți / Expeditori permiși."
     }
   },
   "services": {
@@ -214,7 +232,7 @@
         },
         "target": {
           "name": "Numere de telefon",
-          "description": "Un număr, o listă sau 'nr1, nr2'. Gol = destinatarii impliciți."
+          "description": "Numere sau nume de contacte din opțiuni (ex. Mama), o listă sau 'nr1, nr2'. Gol = destinatarii impliciți."
         },
         "title": {
           "name": "Titlu",

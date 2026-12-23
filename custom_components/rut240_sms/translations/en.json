@@ -25,8 +25,8 @@
           "api_password": "RutOS API password"
         },
         "data_description": {
-          "default_recipients": "Used when no target is given and by the notify entity.",
-          "allowed_senders": "SMS from other numbers are ignored. Empty = accept everyone (not recommended).",
+          "default_recipients": "One per field. Optional name: `Mama: +40712345678`. Used when no target is given and by the notify entity.",
+          "allowed_senders": "One per field, optional name (`Mama: +40712345678`). SMS from other numbers are ignored. Empty = accept everyone (not recommended).",
           "api_username": "Enables status entities (active connection, uptime, mobile data, SIM, I/O, firmware). Empty = SMS only.",
           "api_password": "Leave empty to keep the stored password."
         }
@@ -73,8 +73,8 @@
           "api_password": "RutOS API password"
         },
         "data_description": {
-          "default_recipients": "Used when no target is given and by the notify entity.",
-          "allowed_senders": "SMS from other numbers are ignored. Empty = accept everyone (not recommended).",
+          "default_recipients": "One per field. Optional name: `Mama: +40712345678`. Used when no target is given and by the notify entity.",
+          "allowed_senders": "One per field, optional name (`Mama: +40712345678`). SMS from other numbers are ignored. Empty = accept everyone (not recommended).",
           "api_username": "Enables status entities (active connection, uptime, mobile data, SIM, I/O, firmware). Empty = SMS only.",
           "api_password": "Leave empty to keep the stored password."
         }
@@ -129,6 +129,21 @@
       },
       "mobile_data_month": {
         "name": "Mobile data this month"
+      },
+      "signal_bars": {
+        "name": "Signal bars"
+      },
+      "signal_rssi": {
+        "name": "Signal RSSI"
+      },
+      "signal_rsrp": {
+        "name": "Signal RSRP"
+      },
+      "signal_rsrq": {
+        "name": "Signal RSRQ"
+      },
+      "signal_sinr": {
+        "name": "Signal SINR"
       },
       "mobile_state": {
         "name": "Mobile state"
@@ -201,6 +216,9 @@
     },
     "io_failed": {
       "message": "Could not change {id}: {error}"
+    },
+    "unknown_recipient": {
+      "message": "Unknown recipient '{name}': use a phone number or a name from Default recipients / Allowed senders."
     }
   },
   "services": {
@@ -214,7 +232,7 @@
         },
         "target": {
           "name": "Phone numbers",
-          "description": "One number, a list, or 'nr1, nr2'. Empty = default recipients."
+          "description": "Numbers or contact names from the options (e.g. Mama), a list or 'nr1, nr2'. Empty = default recipients."
         },
         "title": {
           "name": "Title",
