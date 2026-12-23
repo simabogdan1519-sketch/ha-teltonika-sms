@@ -218,7 +218,7 @@
       "message": "Could not change {id}: {error}"
     },
     "unknown_recipient": {
-      "message": "Unknown recipient '{name}': use a phone number or a name from Default recipients / Allowed senders."
+      "message": "Unknown recipient {name}: use a phone number or a name from Default recipients / Allowed senders."
     }
   },
   "services": {
