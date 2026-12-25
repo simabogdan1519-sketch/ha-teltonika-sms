@@ -219,7 +219,10 @@
     },
     "unknown_recipient": {
       "message": "Destinatar necunoscut {name}: folosește un număr de telefon sau un nume din Destinatari impliciți / Expeditori permiși."
-    }
+    },
+    "call_needs_api": "Apelurile au nevoie de utilizatorul API RutOS. Setează-l în opțiunile integrării.",
+    "call_failed": "Apelul către {numbers} a eșuat: {error}. Verifică dacă utilizatorul API are drept de scriere la status/network/mobile.",
+    "too_many_calls": "Poți suna cel mult {max} numere odată."
   },
   "services": {
     "send_sms": {
@@ -237,6 +240,32 @@
         "title": {
           "name": "Titlu",
           "description": "Prima linie, opțional."
+        },
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Necesar doar dacă ai mai multe routere."
+        }
+      }
+    },
+    "call": {
+      "name": "Sună",
+      "description": "Sună numere de telefon prin cartela SIM a routerului și, când se răspunde, rostește un mesaj.",
+      "fields": {
+        "target": {
+          "name": "Numere de telefon",
+          "description": "Numere sau nume de contacte din opțiuni, sunate pe rând. Gol = destinatarii impliciți."
+        },
+        "message": {
+          "name": "Mesaj",
+          "description": "Rostit după ce se răspunde, cu vocea în engleză a modemului (maximum 200 de caractere). Gol = doar sună."
+        },
+        "ring_seconds": {
+          "name": "Timp de sunat",
+          "description": "Cât se așteaptă un răspuns, inclusiv circa 10 s până începe telefonul să sune."
+        },
+        "repeat": {
+          "name": "Repetări",
+          "description": "De câte ori se rostește mesajul."
         },
         "config_entry_id": {
           "name": "Router",

@@ -219,7 +219,10 @@
     },
     "unknown_recipient": {
       "message": "Unknown recipient {name}: use a phone number or a name from Default recipients / Allowed senders."
-    }
+    },
+    "call_needs_api": "Calls need the RutOS API user. Set it in the integration options.",
+    "call_failed": "Call to {numbers} failed: {error}. Check that the API user has write access to status/network/mobile.",
+    "too_many_calls": "At most {max} numbers can be called at once."
   },
   "services": {
     "send_sms": {
@@ -237,6 +240,32 @@
         "title": {
           "name": "Title",
           "description": "Optional first line."
+        },
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Only needed if more than one router is configured."
+        }
+      }
+    },
+    "call": {
+      "name": "Call",
+      "description": "Ring phone numbers through the router's SIM and, when answered, speak a message.",
+      "fields": {
+        "target": {
+          "name": "Phone numbers",
+          "description": "Numbers or contact names from the options, called one after the other. Empty = default recipients."
+        },
+        "message": {
+          "name": "Message",
+          "description": "Spoken after the call is answered, with the modem's English voice (max 200 characters). Empty = only ring."
+        },
+        "ring_seconds": {
+          "name": "Ring time",
+          "description": "How long to wait for an answer, including about 10 s until the phone starts ringing."
+        },
+        "repeat": {
+          "name": "Repeat",
+          "description": "How many times the message is spoken."
         },
         "config_entry_id": {
           "name": "Router",
