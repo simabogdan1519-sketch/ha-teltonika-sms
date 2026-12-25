@@ -220,9 +220,15 @@
     "unknown_recipient": {
       "message": "Destinatar necunoscut {name}: folosește un număr de telefon sau un nume din Destinatari impliciți / Expeditori permiși."
     },
-    "call_needs_api": "Apelurile au nevoie de utilizatorul API RutOS. Setează-l în opțiunile integrării.",
-    "call_failed": "Apelul către {numbers} a eșuat: {error}. Verifică dacă utilizatorul API are drept de scriere la status/network/mobile.",
-    "too_many_calls": "Poți suna cel mult {max} numere odată."
+    "call_needs_api": {
+      "message": "Apelurile au nevoie de utilizatorul API RutOS. Setează-l în opțiunile integrării."
+    },
+    "call_failed": {
+      "message": "Apelul către {numbers} a eșuat: {error}. Verifică dacă utilizatorul API are drept de scriere la status/network/mobile."
+    },
+    "too_many_calls": {
+      "message": "Poți suna cel mult {max} numere odată."
+    }
   },
   "services": {
     "send_sms": {
