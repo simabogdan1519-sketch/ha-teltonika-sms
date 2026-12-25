@@ -119,11 +119,11 @@ Teltonika RUT SMS*.
 
 | Option | |
 |---|---|
-| Default recipients | one per field, with an optional name: `Mama: +40712345678`. Used when no `target` is given and by the notify entity |
+| Default recipients | one per field, with an optional name: `John: +40712345678`. Used when no `target` is given and by the notify entity |
 | Allowed senders | one per field, optional name; incoming SMS from other numbers are ignored; empty = accept all (not recommended) |
 | RutOS API username / password | from 1.3; needed for the status entities and for calls. Empty = SMS only. Leave the password empty to keep the stored one |
 
-Names make automations readable: `target: [Mama, Bogdan]` sends to the
+Names make automations readable: `target: [John, Anna]` sends to the
 numbers behind those names, and incoming SMS carry the sender's name in
 `from_name`.
 
@@ -140,7 +140,7 @@ data:
   title: "Alarm"            # optional, becomes the first line
   message: "Door opened at {{ now().strftime('%H:%M') }}"
   target:                   # numbers or contact names; omit = default recipients
-    - Mama
+    - John
     - "+40722345678"
 ```
 
@@ -158,7 +158,7 @@ and call afterwards.
 ```yaml
 action: rut240_sms.call
 data:
-  target: Mama               # omit = default recipients
+  target: John               # omit = default recipients
   message: "Alarm. Boiler temperature is {{ states('sensor.boiler') }} degrees."
   repeat: 2                  # optional, default 2
   ring_seconds: 35           # optional, includes ~10 s before the phone rings
@@ -193,7 +193,7 @@ actions:
     above: 85
   - action: rut240_sms.call
     data:
-      target: Bogdan
+      target: John
       message: "Alarm. The boiler is too hot."
 ```
 
