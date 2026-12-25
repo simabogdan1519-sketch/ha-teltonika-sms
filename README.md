@@ -4,22 +4,23 @@
 [![Tests](https://github.com/simabogdan1519-sketch/ha-teltonika-sms/actions/workflows/tests.yml/badge.svg)](https://github.com/simabogdan1519-sketch/ha-teltonika-sms/actions/workflows/tests.yml)
 [![Release](https://img.shields.io/github/v/release/simabogdan1519-sketch/ha-teltonika-sms)](https://github.com/simabogdan1519-sketch/ha-teltonika-sms/releases)
 
-Send SMS from Home Assistant through a Teltonika RutOS router, trigger
-automations from **received** SMS, and (optionally) monitor the router:
-active connection (fibre vs 4G backup), mobile data, CPU/RAM, firmware.
+Send SMS and make **voice calls** from Home Assistant through a Teltonika RutOS
+router, trigger automations from **received** SMS, and (optionally) monitor the
+router: active connection (fibre vs 4G backup), mobile data, CPU/RAM, firmware.
 100 % local, no cloud, configured from the UI.
 
 **Requirements:** Home Assistant 2025.2 or newer, a Teltonika router with
 RutOS 7.x and a SIM card. Developed and tested on a RUT240 (RUT2_R_00.07.06);
 other RutOS 7 routers with SMS (RUT241, RUT950, RUT955, RUTX…) use the same
-API and should work – feedback welcome.
+API and should work – feedback welcome. Calls are tested only on a RUT240 with
+the Quectel EC25-EC modem and need a SIM with voice enabled.
 
 ### How is this different from the built-in Teltonika integration?
 
 Home Assistant's core [Teltonika integration](https://www.home-assistant.io/integrations/teltonika/)
 monitors the router (signal, modem temperature, connectivity) but does **not**
-send or receive SMS. This integration turns the router into an **SMS gateway**
-for Home Assistant – SMS notifications, SMS commands that trigger automations,
+send or receive SMS or make calls. This integration turns the router into an **SMS gateway**
+for Home Assistant – SMS notifications, alarm calls, SMS commands that trigger automations,
 and 4G-backup / failover detection. Both can be installed side by side.
 
 Keywords: Teltonika SMS Home Assistant, RUT240 SMS notify, RutOS SMS gateway,
@@ -63,17 +64,22 @@ RutOS WebUI, switch to **Advanced** mode (top right).
 The router must reach Home Assistant on the local network (the webhook is
 LAN-only). Use Home Assistant's IP address, not a cloud/Nabu Casa URL.
 
-### 1.3 Router status – API user (optional)
+### 1.3 Router status and calls – API user (optional)
 
 *System → Administration → User Settings → System Users → Add*
 
 * Username without underscores (RutOS rejects them), e.g. `ha-api`
-* Group: **user** (read-only by default is enough)
-* Only if you want to switch the digital output: edit the group and add
-  **write** access to `services/io/general`
+* Group: **user**. Its default read-only access is enough for the status entities
+* Extra **write** access, only if you need it (edit the group):
 
-* Only for `rut240_sms.call`: add **write** access to `status/network/mobile`.
-  This lets the API user run any AT command on the modem.
+| For | Write access to |
+|---|---|
+| `rut240_sms.call` | `status/network/mobile` |
+| switching the digital output | `services/io/general` |
+
+`status/network/mobile` lets the API user run any AT command on the modem,
+including calls and SMS to any number, so use a strong password. After changing
+the access, reload the integration so that it logs in again.
 
 ### 1.4 Router reachable only through its WAN port?
 
@@ -115,11 +121,11 @@ Teltonika RUT SMS*.
 |---|---|
 | Default recipients | one per field, with an optional name: `Mama: +40712345678`. Used when no `target` is given and by the notify entity |
 | Allowed senders | one per field, optional name; incoming SMS from other numbers are ignored; empty = accept all (not recommended) |
+| RutOS API username / password | from 1.3; needed for the status entities and for calls. Empty = SMS only. Leave the password empty to keep the stored one |
 
 Names make automations readable: `target: [Mama, Bogdan]` sends to the
 numbers behind those names, and incoming SMS carry the sender's name in
 `from_name`.
-| RutOS API username / password | from 1.3; empty = SMS only. Leave the password empty to keep the stored one |
 
 Host and credentials can be changed with *Reconfigure*; a wrong Post/Get
 password triggers a re-authentication prompt.
@@ -144,9 +150,10 @@ the *SMS* notify entity.
 
 ### Call
 
-Rings the numbers one after the other and, once answered, speaks the message.
-Leave `message` out to only ring. An SMS is still the most reliable alert, so
-send it first and call afterwards.
+Needs the API user with write access to `status/network/mobile` (1.3). Rings the
+numbers one after the other and, once answered, speaks the message with the
+modem's English voice. An SMS is still the most reliable alert, so send it first
+and call afterwards.
 
 ```yaml
 action: rut240_sms.call
@@ -158,8 +165,37 @@ data:
 response_variable: result    # optional: result.calls[0].result
 ```
 
+| Field | |
+|---|---|
+| `target` | up to 10 numbers or contact names; omit = **all** default recipients |
+| `message` | up to 200 characters, longer text is cut; omit = only ring |
+| `repeat` | how many times the message is spoken, 1–5 |
+| `ring_seconds` | how long to wait for an answer, 10–90 |
+| `config_entry_id` | only with more than one router |
+
 `result` is `answered`, `no_answer` or `ended` (busy, rejected, unreachable).
-If a call cannot be made at all, the action fails with an error.
+If a call cannot be made, the action fails with an error after trying all numbers.
+
+Example – SMS to everyone, then call one person if the problem persists:
+
+```yaml
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.boiler_temperature
+    above: 85
+actions:
+  - action: rut240_sms.send_sms
+    data:
+      message: "Boiler at {{ states('sensor.boiler_temperature') }} °C"
+  - delay: "00:05:00"
+  - condition: numeric_state
+    entity_id: sensor.boiler_temperature
+    above: 85
+  - action: rut240_sms.call
+    data:
+      target: Bogdan
+      message: "Alarm. The boiler is too hot."
+```
 
 ### Receive
 
@@ -186,7 +222,7 @@ actions:
 
 Needs the API user from 1.3. One `/api/bulk` request every 30 s. If the API is
 unreachable or the password is wrong, only these entities become
-unavailable – SMS keeps working.
+unavailable and calls fail – SMS keeps working.
 
 | Entity | |
 |---|---|
@@ -230,13 +266,15 @@ update.
 * Phone numbers are normalised: `+40…`, `0040…` and `40…` become `+40…`,
   national numbers (`07…`) are kept. Templates that turn `+40…` into an
   integer are handled.
-* Max 20 recipients per call; each recipient is a separate SMS.
+* Max 20 recipients per `send_sms`; each recipient is a separate SMS.
 * The text is passed to the router as-is (diacritics included); how long
   messages are split is up to RutOS.
-* Calls use AT commands of the Quectel modem (tested on a RUT240 with EC25-EC).
-  Other modems may ring but not speak. The voice is English only; diacritics
-  are removed. Voicemail counts as answered. Without VoLTE the modem drops to
-  2G during a call, so mobile data slows down or pauses.
+* Calls use AT commands of the Quectel modem. Other modems may ring but not
+  speak. The voice is English only; diacritics are removed.
+* The router cannot tell voicemail from a person: both count as `answered`.
+* One call at a time per router; further calls wait for their turn.
+* On the tested SIM the modem drops from 4G to 2G during a call, so mobile data
+  slows down or pauses until a few seconds after it.
 * The Post/Get credentials travel in the URL query over HTTPS to the router –
   give that user access to `sms_send` only.
 
@@ -253,6 +291,14 @@ update.
   ```
 * *Status entities unavailable* – wrong API user/password, or the user's group
   denies read access.
+* *Call fails with a permission error* – add write access to
+  `status/network/mobile` (1.3), then reload the integration.
+* *Calls need the RutOS API user* – set the API username and password in
+  *Configure*.
+* *Call fails or ends at once* – check that the SIM can make voice calls and that
+  the operator still offers them on 2G/3G or VoLTE for this modem.
+* *The phone rings but nothing is heard* – the modem probably has no
+  text-to-speech (`AT+QWTTS`); leave `message` out and use the ring as the alert.
 * *Settings → Devices & services → Teltonika RUT SMS → ⋮ → Download diagnostics*
   gives the parsed router status with passwords, numbers and IPs redacted –
   attach it to issues.
