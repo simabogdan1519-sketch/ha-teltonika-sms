@@ -18,7 +18,13 @@ from homeassistant.const import (
     CONF_VERIFY_SSL,
     Platform,
 )
-from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+    callback,
+)
 from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
     ConfigEntryNotReady,
@@ -41,6 +47,7 @@ from .api import (
     normalize_number,
     resolve_targets,
 )
+from .call import RESULT_FAILED, Rut240Caller
 from .coordinator import Rut240Coordinator
 from .rest import Rut240RestClient
 from .const import (
@@ -52,6 +59,8 @@ from .const import (
     ATTR_FROM,
     ATTR_FROM_NAME,
     ATTR_TEXT,
+    CALL_DEFAULT_REPEAT,
+    CALL_DEFAULT_RING_SECONDS,
     CONF_ALLOWED_SENDERS,
     CONF_DEFAULT_RECIPIENTS,
     CONF_WEBHOOK_ID,
@@ -59,6 +68,8 @@ from .const import (
     EVENT_SMS_RECEIVED,
     INBOUND_SENDER_PARAM,
     INBOUND_TEXT_PARAM,
+    MAX_CALL_RECIPIENTS,
+    SERVICE_CALL,
     SERVICE_SEND_SMS,
     SIGNAL_SMS_RECEIVED,
 )
@@ -86,6 +97,20 @@ SEND_SMS_SCHEMA = vol.Schema(
     }
 )
 
+CALL_SCHEMA = vol.Schema(
+    {
+        vol.Optional("target"): vol.Any(cv.string, int, [vol.Any(cv.string, int)]),
+        vol.Optional("message"): cv.string,
+        vol.Optional("ring_seconds", default=CALL_DEFAULT_RING_SECONDS): vol.All(
+            vol.Coerce(int), vol.Range(min=10, max=90)
+        ),
+        vol.Optional("repeat", default=CALL_DEFAULT_REPEAT): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=5)
+        ),
+        vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
+    }
+)
+
 
 @dataclass
 class Rut240RuntimeData:
@@ -93,13 +118,12 @@ class Rut240RuntimeData:
 
     client: Rut240Client
     coordinator: Rut240Coordinator | None = None
+    caller: Rut240Caller | None = None
     default_recipients: Contacts = field(default_factory=lambda: Contacts([]))
     allowed_senders: Contacts = field(default_factory=lambda: Contacts([]))
 
-    async def async_send(
-        self, message: str, targets: Any = None, title: str | None = None
-    ) -> None:
-        """Send to targets (or defaults). Raises HomeAssistantError on failure."""
+    def _resolve(self, targets: Any) -> list[str]:
+        """Numbers for targets (or the default recipients)."""
         try:
             numbers = resolve_targets(
                 targets, self.default_recipients, self.allowed_senders
@@ -114,6 +138,43 @@ class Rut240RuntimeData:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="no_recipients"
             )
+        return numbers
+
+    async def async_call(
+        self, targets: Any, message: str | None, ring_seconds: int, repeat: int
+    ) -> list[dict[str, str]]:
+        """Call the targets one after the other. Raises if a call could not be made."""
+        if self.caller is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="call_needs_api"
+            )
+        numbers = self._resolve(targets)
+        if len(numbers) > MAX_CALL_RECIPIENTS:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="too_many_calls",
+                translation_placeholders={"max": str(MAX_CALL_RECIPIENTS)},
+            )
+        results = [
+            await self.caller.async_call(number, message, ring_seconds, repeat)
+            for number in numbers
+        ]
+        if failed := [r for r in results if r.result == RESULT_FAILED]:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="call_failed",
+                translation_placeholders={
+                    "numbers": ", ".join(r.number for r in failed),
+                    "error": failed[0].error or "?",
+                },
+            )
+        return [r.as_dict() for r in results]
+
+    async def async_send(
+        self, message: str, targets: Any = None, title: str | None = None
+    ) -> None:
+        """Send to targets (or defaults). Raises HomeAssistantError on failure."""
+        numbers = self._resolve(targets)
         text = f"{title}\n{message}" if title else message
         try:
             failed = await self.client.async_send_many(numbers, text)
@@ -142,9 +203,9 @@ type Rut240ConfigEntry = ConfigEntry[Rut240RuntimeData]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the integration-wide action."""
+    """Register the integration-wide actions."""
 
-    async def _async_send_sms(call: ServiceCall) -> None:
+    def _runtime(call: ServiceCall) -> Rut240RuntimeData:
         entries: list[Rut240ConfigEntry] = [
             e
             for e in hass.config_entries.async_entries(DOMAIN)
@@ -160,12 +221,32 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="multiple_routers"
             )
-        await entries[0].runtime_data.async_send(
+        return entries[0].runtime_data
+
+    async def _async_send_sms(call: ServiceCall) -> None:
+        await _runtime(call).async_send(
             call.data["message"], call.data.get("target"), call.data.get("title")
         )
 
     hass.services.async_register(
         DOMAIN, SERVICE_SEND_SMS, _async_send_sms, schema=SEND_SMS_SCHEMA
+    )
+
+    async def _async_call(call: ServiceCall) -> ServiceResponse:
+        calls = await _runtime(call).async_call(
+            call.data.get("target"),
+            call.data.get("message"),
+            call.data["ring_seconds"],
+            call.data["repeat"],
+        )
+        return {"calls": calls} if call.return_response else None
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_CALL,
+        _async_call,
+        schema=CALL_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
     )
     return True
 
@@ -210,6 +291,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: Rut240ConfigEntry) -> bo
     entry.runtime_data = Rut240RuntimeData(
         client=client,
         coordinator=coordinator,
+        caller=Rut240Caller(coordinator.client) if coordinator else None,
         default_recipients=Contacts(entry.options.get(CONF_DEFAULT_RECIPIENTS)),
         allowed_senders=Contacts(entry.options.get(CONF_ALLOWED_SENDERS)),
     )

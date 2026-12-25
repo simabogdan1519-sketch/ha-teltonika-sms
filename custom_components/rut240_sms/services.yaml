@@ -20,3 +20,37 @@ send_sms:
       selector:
         config_entry:
           integration: rut240_sms
+
+call:
+  fields:
+    target:
+      required: false
+      example: '["Mama", "+40722123456"]'
+      selector:
+        object:
+    message:
+      required: false
+      example: "Alarm. The boiler has stopped."
+      selector:
+        text:
+    ring_seconds:
+      required: false
+      default: 35
+      selector:
+        number:
+          min: 10
+          max: 90
+          unit_of_measurement: s
+    repeat:
+      required: false
+      default: 2
+      selector:
+        number:
+          min: 1
+          max: 5
+          mode: box
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: rut240_sms

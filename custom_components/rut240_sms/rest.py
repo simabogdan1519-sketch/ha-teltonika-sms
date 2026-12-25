@@ -8,7 +8,13 @@ from typing import Any
 
 import aiohttp
 
-from .api import Rut240AuthError, Rut240ConnectionError, Rut240Error, build_base_url
+from .api import (
+    Rut240AuthError,
+    Rut240ConnectionError,
+    Rut240Error,
+    Rut240PermissionError,
+    build_base_url,
+)
 from .const import DEFAULT_TIMEOUT
 
 _LOGGER = logging.getLogger(__name__)
@@ -67,6 +73,8 @@ class Rut240RestClient:
             status, body = await self._raw(method, path, json, token)
         if status == 401:
             raise Rut240AuthError
+        if status == 403:
+            raise Rut240PermissionError("the RutOS API user has no permission")
         if not isinstance(body, dict):
             raise Rut240Error(f"HTTP {status}: unexpected answer")
         return body
@@ -100,3 +108,23 @@ class Rut240RestClient:
         )
         if not body.get("success"):
             raise Rut240Error(str(body.get("errors"))[:200])
+
+    async def async_modem_id(self) -> str:
+        """Id of the built-in (or first) modem, e.g. '1-1'."""
+        modems = await self.async_get("/modems/status_basic")
+        if not isinstance(modems, list) or not modems:
+            raise Rut240Error("no modem found")
+        modem = next((m for m in modems if m.get("builtin") or m.get("primary")), modems[0])
+        if not modem.get("id"):
+            raise Rut240Error("no modem found")
+        return str(modem["id"])
+
+    async def async_exec_at(self, modem_id: str, command: str) -> str:
+        """Run one AT command on the modem and return its answer."""
+        body = await self._request(
+            "POST", f"/modems/{modem_id}/actions/exec_at", {"data": {"command": command}}
+        )
+        if not body.get("success"):
+            raise Rut240Error(str(body.get("errors"))[:200])
+        data = body.get("data")
+        return str(data.get("response", "") if isinstance(data, dict) else data or "")

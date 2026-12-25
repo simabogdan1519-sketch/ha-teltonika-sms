@@ -28,9 +28,14 @@ ATTR_ENTRY_ID: Final = "entry_id"
 ATTR_CONFIG_ENTRY_ID: Final = "config_entry_id"
 
 SERVICE_SEND_SMS: Final = "send_sms"
+SERVICE_CALL: Final = "call"
 
 # Hard limit so a bad template can't spam half the phonebook.
 MAX_RECIPIENTS: Final = 20
+MAX_CALL_RECIPIENTS: Final = 10
+CALL_MAX_MESSAGE: Final = 200
+CALL_DEFAULT_RING_SECONDS: Final = 35  # includes ~10 s until the phone rings
+CALL_DEFAULT_REPEAT: Final = 2
 
 # --- RutOS REST API (optional, for status entities) ---
 CONF_API_USERNAME: Final = "api_username"

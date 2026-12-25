@@ -29,6 +29,10 @@ class Rut240ConnectionError(Rut240Error):
     """Router unreachable."""
 
 
+class Rut240PermissionError(Rut240Error):
+    """The API user may not use this endpoint."""
+
+
 class Rut240SendError(Rut240Error):
     """Router refused to send the SMS."""
 
