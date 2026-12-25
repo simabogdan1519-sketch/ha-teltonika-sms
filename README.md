@@ -30,6 +30,7 @@ send SMS from Home Assistant without cloud, GSM SMS alarm notification.
 | | |
 |---|---|
 | `rut240_sms.send_sms` action | send to one or more numbers with `target:` (or to the default recipients); choose the router with `config_entry_id` if you have several |
+| `rut240_sms.call` action | ring one or more numbers and speak a message when answered (needs the API user from 1.3) |
 | `notify.send_message` on the *SMS* entity | send to the default recipients |
 | event `rut240_sms_received` | fired for every allowed incoming SMS |
 | *SMS received* event entity | the same, usable in the UI automation editor |
@@ -70,6 +71,9 @@ LAN-only). Use Home Assistant's IP address, not a cloud/Nabu Casa URL.
 * Group: **user** (read-only by default is enough)
 * Only if you want to switch the digital output: edit the group and add
   **write** access to `services/io/general`
+
+* Only for `rut240_sms.call`: add **write** access to `status/network/mobile`.
+  This lets the API user run any AT command on the modem.
 
 ### 1.4 Router reachable only through its WAN port?
 
@@ -137,6 +141,25 @@ data:
 Only with more than one router: add `config_entry_id: <id of the router entry>`.
 To send to the default recipients you can also use `notify.send_message` with
 the *SMS* notify entity.
+
+### Call
+
+Rings the numbers one after the other and, once answered, speaks the message.
+Leave `message` out to only ring. An SMS is still the most reliable alert, so
+send it first and call afterwards.
+
+```yaml
+action: rut240_sms.call
+data:
+  target: Mama               # omit = default recipients
+  message: "Alarm. Boiler temperature is {{ states('sensor.boiler') }} degrees."
+  repeat: 2                  # optional, default 2
+  ring_seconds: 35           # optional, includes ~10 s before the phone rings
+response_variable: result    # optional: result.calls[0].result
+```
+
+`result` is `answered`, `no_answer` or `ended` (busy, rejected, unreachable).
+If a call cannot be made at all, the action fails with an error.
 
 ### Receive
 
@@ -210,7 +233,10 @@ update.
 * Max 20 recipients per call; each recipient is a separate SMS.
 * The text is passed to the router as-is (diacritics included); how long
   messages are split is up to RutOS.
-* Voice calls are not supported (the RutOS API has no call function).
+* Calls use AT commands of the Quectel modem (tested on a RUT240 with EC25-EC).
+  Other modems may ring but not speak. The voice is English only; diacritics
+  are removed. Voicemail counts as answered. Without VoLTE the modem drops to
+  2G during a call, so mobile data slows down or pauses.
 * The Post/Get credentials travel in the URL query over HTTPS to the router –
   give that user access to `sms_send` only.
 
